@@ -122,14 +122,6 @@ export function renderSettings() {
   const s = settings();
   $('#settingsBody').innerHTML = `
     <div class="set-group">
-      <h3>내 연금술사</h3>
-      <div class="set-row">
-        <div class="set-text"><div class="set-title">숙련도</div><div class="set-desc">작업당 병 수 · 재료 손실 방지 · 해금 계산에 써요 (1~${MAX_LV})</div></div>
-        <div class="set-lv">${stepper('setAlchLv', profile().alchLv, { label: '연금술사 숙련도' })}</div>
-      </div>
-    </div>
-
-    <div class="set-group">
       <h3>포인트 색</h3>
       <div class="swatches">${ACCENTS.map(a => `
         <button type="button" class="swatch${s.accent === a.id ? ' is-on' : ''}" data-accent="${a.id}" aria-pressed="${s.accent === a.id}">
@@ -147,18 +139,12 @@ export function renderSettings() {
     <div class="set-group">
       <h3>보기</h3>
       ${toggleRow('compact', '큰 숫자 줄여 보기', '551,747 → 55.2만', s.compact)}
-      ${toggleRow('dots', '배경 도트 무늬', '바탕에 작은 점 무늬를 깔아요', s.dots)}
       ${toggleRow('motion', '움직임 효과', '버튼 · 화면 전환 애니메이션', s.motion)}
+      <div class="row"><button class="btn btn-sm" type="button" id="setReset">설정 처음으로</button></div>
     </div>
 
     <div class="set-group">
-      <h3>데이터</h3>
-      ${syncRow()}
-      ${liveRow()}
+      <h3>마을 세금</h3>
       ${taxRow()}
-      <div class="row">
-        <button class="btn btn-sm" type="button" id="setReset">설정 처음으로</button>
-        <button class="btn btn-sm btn-danger" type="button" id="setWipe">입력한 시세·단가 지우기</button>
-      </div>
     </div>`;
 }

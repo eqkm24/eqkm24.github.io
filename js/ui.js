@@ -85,7 +85,7 @@ export function alchContext() {
     powders: o.powders,
     bonusPct: toolBless('pestle', p.tools.pestle),   // 막자 강화 → 토트의 축복
     scaleIngredients: o.scaleIngredients,
-    mineralMode: 'cheap',   // 광물은 넣을 수 있는 등급 중 가장 싼 쪽으로 계산
+    mineralMode: o.mineralMode === 'cheap' ? 'cheap' : 'pure',   // 기본 순수한 광물 (해당 9종 금별 확정) · 계산기에서 바꿀 수 있음
     tier: tierFor(p.alchLv),
     lvFx: alchLvEffects(p.alchLv),
   };
@@ -96,8 +96,11 @@ export const ingPricesRaw = () => store.get(KEYS.ingPrices, {});
 export const selfSupply   = () => store.get(KEYS.selfSupply, {});
 /* 계산용: 상점 기본 값 위에 내가 넣은 단가, 직접 수급으로 표시한 재료는 0원 */
 export const ingPrices    = () => {
-  const m = { ...ING_DEFAULT, ...ingPricesRaw() };
-  Object.keys(selfSupply()).forEach(k => { m[k] = 0; });
+  const raw = ingPricesRaw(), self = selfSupply();
+  const m = { ...ING_DEFAULT, ...raw };
+  Object.keys(self).forEach(k => { m[k] = 0; });
+  // 내가 직접 넣은(또는 직접 수급) 재료 이름 — 광물 등급을 고를 때 상점 기본값보다 먼저 씀
+  Object.defineProperty(m, '__user', { value: new Set([...Object.keys(raw).filter(k => raw[k] > 0), ...Object.keys(self)]) });
   return m;
 };
 export function toggleSelf(name) {

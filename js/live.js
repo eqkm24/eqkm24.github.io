@@ -82,6 +82,9 @@ export function applyLive(json) {
     for (const [name, m] of Object.entries(src)) for (const g of GRADE_KEYS) {
       if (!m[g]) continue;
       const k = gkey(name, g), p = m[g].price, e = cur[k];
+      // 직접 입력한 값(auto 없음)은 이번 주기 동안 그대로 둠 → 다음 정각부터 다시 공식 시세로
+      const manual = e && !e.auto && e.at >= cycleStart;
+      if (manual) continue;
       if (!e || e.price !== p || e.at < cycleStart) { next[k] = { price: p, at, auto: true }; changed = true; }
     }
     if (changed) store.set(key, next);
@@ -89,7 +92,7 @@ export function applyLive(json) {
   putProducts(KEYS.elixirPrices, grades.elixir);
   const ip = store.get(KEYS.ingPrices, {});
   const ipNext = { ...ip }; let ipChanged = false;
-  for (const [name, m] of Object.entries(grades.ing)) { const p = pick(m); if (ip[name] !== p) { ipNext[name] = p; ipChanged = true; } }
+  for (const [name, m] of Object.entries(grades.ing)) { const p = pick(m); if (ip[name] == null) { ipNext[name] = p; ipChanged = true; } }   // 비어 있을 때만 (직접 넣은 단가는 안 건드림)
   if (ipChanged) store.set(KEYS.ingPrices, ipNext);
 
   const shops = Array.isArray(json.shops) ? json.shops : Object.values(json.shops || {});

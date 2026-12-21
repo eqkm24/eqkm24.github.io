@@ -347,3 +347,4 @@ body { background: transparent !important; }
   .hc-expand .hist-sheet .win-title { flex-wrap: wrap; }
 }
 .hc-expand .hist-sheet { width: auto; }
+.eff-side #alchOptions .mm-field { grid-template-columns: auto auto; }

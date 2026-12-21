@@ -13,7 +13,7 @@ import * as store from './store.js';
 import { KEYS } from './store.js';
 import { elixirEfficiency, unitStats, fmtNum, fmtSigned } from './calc.js';
 import {
-  $, esc, profile, alchOpts, patch, clampLv, stepper, wireSteppers, alchContext,
+  $, $$, esc, profile, alchOpts, patch, clampLv, stepper, wireSteppers, alchContext,
   ingPrices, freshChip, icon, toolOptions, gradedPrices, ingPricesRaw, selfSupply,
 } from './ui.js';
 
@@ -64,6 +64,10 @@ export function initAlchemy() {
     if (t.id === 'alPestle') patch(KEYS.profile, { tools: { ...profile().tools, pestle: +t.value } });
     if (t.id === 'alScale') patch(KEYS.alchOpts, { scaleIngredients: t.checked });
     if (t.id === 'alMineral') patch(KEYS.alchOpts, { mineralMode: t.value });
+  });
+  side.addEventListener('click', e => {
+    const b = e.target.closest('[data-mm]');
+    if (b) patch(KEYS.alchOpts, { mineralMode: b.dataset.mm });
   });
   $('#effTools').addEventListener('click', e => {
     const t = e.target.closest('[data-group]');
@@ -184,13 +188,19 @@ function cardHtml(x, G, nextRank) {
 
 function renderOptions(ctx, o) {
   const p = profile();
-  $('#alchSummary').innerHTML = `<b>${ctx.tier.tier}차</b> · 작업당 <b>${ctx.tier.perTask}병</b> · 재료 손실 방지 <b>${fmtNum(ctx.lvFx.lossGuard, 1)}%</b>${ctx.bonusPct ? ` · 축복 <b>+${ctx.bonusPct}%</b>` : ''}`;
+  $('#alchSummary').innerHTML = `${ctx.mineralMode === 'pure' ? '<b>순수한 광물</b> · 9종 금별 확정 · ' : '<b>가장 싼 광물 등급</b> · 등급은 확률대로 · '}<b>${ctx.tier.tier}차</b> · 작업당 <b>${ctx.tier.perTask}병</b> · 재료 손실 방지 <b>${fmtNum(ctx.lvFx.lossGuard, 1)}%</b>${ctx.bonusPct ? ` · 축복 <b>+${ctx.bonusPct}%</b>` : ''}`;
   if (!$('#alPestle')) {   // 처음 한 번만 그림
     $('#alchOptions').innerHTML = `
       <div class="field"><label for="alPestle">막자 강화 · 토트의 축복</label>
         <select class="select" id="alPestle">${toolOptions('pestle', p.tools.pestle)}</select></div>
+      <div class="field mm-field"><span class="label">광물</span>
+        <div class="seg seg-sm" id="alMineral" role="group" aria-label="광물 넣는 방법">
+          <button type="button" data-mm="pure" title="광물 칸을 모두 순수한 광물로 · 9종은 금별 확정">순수한 광물</button>
+          <button type="button" data-mm="cheap" title="순수 1 = 연금 3 = 강화 6 중 가장 싼 등급 · 등급은 확률대로">가장 싼 등급</button>
+        </div></div>
       <label class="check"><input type="checkbox" id="alScale"> 작업당 개수만큼 재료 소모</label>`;
   }
+  $$('#alMineral [data-mm]').forEach(b => b.classList.toggle('is-on', b.dataset.mm === ctx.mineralMode));
   $('#alPestle').value = p.tools.pestle;
   $('#alScale').checked = !!o.scaleIngredients;
   const by = GROUPS.some(([k]) => k === o.groupBy) ? o.groupBy : 'rank';

@@ -113,8 +113,11 @@ export function mineralLine(elixir, mode = 'cheap', prices = null) {
   const opts = [['pure', '순수한'], ['alch', '연금된'], ['hard', '강화된']].filter(([k]) => m[k]);
   let pick = opts[0];
   if (mode !== 'pure' && prices) {
+    // 직접 넣은 등급이 있으면 그 안에서만 고름 (상점 기본값이 더 싸도 내가 넣은 값 우선)
+    const mine = prices.__user ? opts.filter(([, pre]) => prices.__user.has(`${pre} ${m.m}`)) : [];
+    const pool = mine.length ? mine : opts;
     const cost = ([k, pre]) => num(prices[`${pre} ${m.m}`]) * m[k];
-    pick = opts.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    pick = pool.reduce((a, b) => (cost(b) < cost(a) ? b : a));
   }
   return { name: `${pick[1]} ${m.m}`, qty: m[pick[0]], mineral: m.m, grade: pick[0] };
 }

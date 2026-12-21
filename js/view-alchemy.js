@@ -61,10 +61,9 @@ export function initAlchemy() {
     if (t.id === 'alLv') patch(KEYS.profile, { alchLv: clampLv(t.value) });
     if (t.id === 'alPestle') patch(KEYS.profile, { tools: { ...profile().tools, pestle: +t.value } });
     if (t.id === 'alScale') patch(KEYS.alchOpts, { scaleIngredients: t.checked });
-    if (t.id === 'alUnlocked') patch(KEYS.alchOpts, { unlockedOnly: t.checked });
     if (t.id === 'alMineral') patch(KEYS.alchOpts, { mineralMode: t.value });
   });
-  side.addEventListener('click', e => {
+  $('#effTools').addEventListener('click', e => {
     const g = e.target.closest('[data-sg]'), s = e.target.closest('[data-sk]'), t = e.target.closest('[data-group]');
     if (g) patch(KEYS.alchOpts, { sortGrade: g.dataset.sg });
     if (s) patch(KEYS.alchOpts, { sort: s.dataset.sk });
@@ -110,7 +109,6 @@ export function renderAlchemy() {
   const ip = ingPrices();
   const all = ELIXIRS.map(e => rowOf(e, prices, ip, ctx));
   let rows = all;
-  if (o.unlockedOnly) rows = rows.filter(x => !x.locked);
   if (query) rows = rows.filter(x => norm(`${x.e.name}의 비약`).includes(norm(query)));
 
   const gOf = x => (x.rareSure ? 'rare' : G);           // 순수한 광물로 희귀 확정 → 금별로 계산
@@ -191,8 +189,7 @@ function renderOptions(ctx, o, sort) {
   }
   $('#alPestle').value = p.tools.pestle;
   $('#alScale').checked = !!o.scaleIngredients;
-  $('#alUnlocked').checked = !!o.unlockedOnly;
-  $('#effGrade').innerHTML = GRADE_KEYS.map(g => `<button type="button" role="tab" aria-selected="${o.sortGrade === g}" data-sg="${g}" class="g-${g}${o.sortGrade === g ? ' is-on' : ''}"><span class="gchip g-${g}">${GRADE_NAME[g]}</span><small>${GRADE_SUB[g]}</small></button>`).join('');
+  $('#effGrade').innerHTML = GRADE_KEYS.map(g => `<button type="button" role="tab" aria-selected="${o.sortGrade === g}" data-sg="${g}" class="${o.sortGrade === g ? 'is-on' : ''}" title="${GRADE_SUB[g]}">${GRADE_NAME[g]}</button>`).join('');
   $('#effSort').innerHTML = SORTS.map(([k, l]) => `<button type="button" data-sk="${k}" class="${sort === k ? 'is-on' : ''}">${l}</button>`).join('');
   const by = GROUPS.some(([k]) => k === o.groupBy) ? o.groupBy : 'rank';
   $('#alchTierSeg').innerHTML = GROUPS.map(([k, l]) => `<button type="button" data-group="${k}" class="${by === k ? 'is-on' : ''}">${l}</button>`).join('');

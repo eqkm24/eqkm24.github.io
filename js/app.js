@@ -9,7 +9,8 @@ import * as store from './store.js';
 import { KEYS } from './store.js';
 import { cycleInfo, fmtDuration } from './calc.js';
 import { $, $$ } from './ui.js';
-import { initHome, renderHome, tickHome } from './view-home.js';
+import { initHome, renderHome } from './view-home.js';
+import { initTax, renderTax } from './view-tax.js';
 import { initAlchemy, renderAlchemy } from './view-alchemy.js';
 import { initAlarm, renderAlarm, tickAlarm } from './view-alarm.js';
 import { initDock, onOpen, isOpen } from './dock.js';
@@ -25,10 +26,11 @@ import { initLive, onLive } from './live.js';
 const openPrices = () => document.querySelector('.dock-btn[data-open="prices"]').click();
 
 const VIEWS = {
-  home:    { init: initHome,    render: renderHome,    tick: tickHome },
+  home:    { init: initHome,    render: renderHome },
   calc:    { init: initAlchemy, render: renderAlchemy },
   history: { init: initHistoryView, render: renderHistoryView },
   trade:   { init: initTrade,   render: renderTrade },
+  tax:     { init: initTax,     render: renderTax },
 };
 
 let current = 'home';
@@ -46,6 +48,12 @@ function show(name) {
 function tick() {
   const c = cycleInfo();
   $('#marketChipLeft').textContent = fmtDuration(c.remain);
+  const next = String((c.startHour + 3) % 24).padStart(2, '0');
+  if (tick.next !== next) {      // 다음 시각 · 8칸 띠는 주기가 바뀔 때만
+    tick.next = next;
+    $('#marketChipCap').textContent = `${next}시 시세까지`;
+    $('#marketChipStrip').innerHTML = Array.from({ length: 8 }, (_, i) => `<i class="${i < c.index ? 'past' : i === c.index ? 'now' : ''}"></i>`).join('');
+  }
   $('#marketChip').classList.toggle('is-soon', c.remain < 10 * 60e3);
   VIEWS[current].tick?.();
   tickAlarm();   // 알람은 어느 화면에서든 울리도록 항상 확인

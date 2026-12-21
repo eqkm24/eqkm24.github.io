@@ -15,25 +15,20 @@
 <!-- ═══════════ HUD ═══════════ -->
 <header class="hud">
   <div class="hud-inner">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">미</div>
-      <div>
-        <div class="brand-name">김미루네 작업실</div>
-        <div class="brand-sub">기린월드 생활 효율 도구</div>
-      </div>
-    </div>
+    <a class="brand" href="#home" aria-label="김미루네 작업실 홈으로"><span class="brand-name">김미루네 작업실</span></a>
     <!-- 메뉴 -->
     <nav class="menu" id="menu" aria-label="메뉴">
-      <a class="menu-btn" href="#home"    data-view="home">홈</a>
       <a class="menu-btn" href="#alchemy" data-view="calc">비약 효율 계산기</a>
       <a class="menu-btn" href="#history" data-view="history">시세 기록</a>
       <a class="menu-btn" href="#trade"   data-view="trade">거래 계산기</a>
+      <a class="menu-btn" href="#tax"     data-view="tax">마을 세금</a>
     </nav>
     <div class="hud-spacer"></div>
-    <a class="market-chip" id="marketChip" href="#home" title="다음 변동 시세 갱신까지">
+    <a class="market-chip" id="marketChip" href="#history" title="변동 시세는 0시부터 3시간마다 정각에 바뀌어요">
       <span class="dot" aria-hidden="true"></span>
-      <span class="muted">시세 갱신까지</span>
+      <span class="mk-cap" id="marketChipCap">다음 시세</span>
       <span class="num" id="marketChipLeft">--:--:--</span>
+      <span class="mk-strip" id="marketChipStrip" aria-hidden="true"></span>
     </a>
   </div>
 </header>
@@ -45,16 +40,9 @@
     <section class="view" data-view="home">
       <div class="home-side">
         <div class="home-main">
-        <article class="win hero mini-clock-win">
-          <div class="mini-clock">
-            <div class="mc-label"><span class="mc-title">변동 시세</span><span class="mc-sub" id="homeClockCap">다음 갱신</span></div>
-            <div class="mc-time num" id="homeClock">--:--:--</div>
-            <div class="cycle-strip mc-strip" id="homeCycle"></div>
-          </div>
-        </article>
-        <article class="win">
-          <div class="win-title"><h2>지금 만들면 좋은 비약</h2><span class="spacer"></span><div class="seg seg-sm" data-hkind="elixir" role="group" aria-label="등급"></div></div>
-          <div class="win-body" id="homeAlchTop"></div>
+        <article class="win market-win">
+          <div class="win-title"><h2>거래소 시세 검색</h2><span class="sub">최근 3일 거래소 · 플리마켓 체결가</span></div>
+          <div class="win-body" data-market="home"></div>
         </article>
         <article class="win">
           <div class="win-title"><h2>바로가기</h2></div>
@@ -64,6 +52,7 @@
               <a class="tile" href="#history" data-ico="기"><span class="t">시세 기록</span><span class="d">등급별 일주일 시세 그래프</span></a>
               <button class="tile tile-alarm" type="button" data-open="alarm" data-ico=""><span class="t">알람</span><span class="d">오른쪽 아래 버튼으로 언제든 열 수 있어요</span></button>
               <button class="tile" type="button" data-open="prices" data-ico="시"><span class="t">시세 입력</span><span class="d">비약 판매가 · 재료 단가 (공식 시세 자동 반영)</span></button>
+              <a class="tile" href="#tax" data-ico="세"><span class="t">마을 세금 현황</span><span class="d">스텔라 마을 세금 기록 시트를 그대로 불러와요</span></a>
             </div>
           </div>
         </article>
@@ -72,10 +61,6 @@
         <article class="win">
           <div class="win-title"><h2>지금 팔면 좋은 비약</h2><span class="spacer"></span><a class="btn btn-sm" href="#history">기록</a></div>
           <div class="win-body" id="homeSellAlch"></div>
-        </article>
-        <article class="win">
-          <div class="win-title"><h2>거래소 시세 검색</h2></div>
-          <div class="win-body" data-market="home"></div>
         </article>
         </aside>
       </div>
@@ -93,15 +78,6 @@
               <p class="eff-sum" id="alchSummary"></p>
             </div>
           </article>
-          <article class="win">
-            <div class="win-title"><h2>보기</h2></div>
-            <div class="win-body eff-filters">
-              <div class="field"><span class="label">등급</span><div class="eff-grade" id="effGrade" role="tablist" aria-label="등급"></div></div>
-              <div class="field"><span class="label">정렬</span><div class="seg seg-sm eff-seg" id="effSort" role="group" aria-label="정렬"></div></div>
-              <div class="field"><span class="label">묶어 보기</span><div class="seg seg-sm eff-seg" id="alchTierSeg" role="group" aria-label="묶어 보기"></div></div>
-              <label class="check"><input type="checkbox" id="alUnlocked"> 해금된 비약만</label>
-            </div>
-          </article>
         </aside>
 
         <!-- 오른쪽: 요약 · 순위 카드 -->
@@ -110,6 +86,11 @@
           <div class="eff-bar">
             <input class="input grow" id="effSearch" type="search" placeholder="비약 이름 찾기" autocomplete="off" aria-label="비약 이름 찾기">
             <span class="eff-count" id="effCount"></span>
+          </div>
+          <div class="eff-tools" id="effTools">
+            <div class="et-group"><span class="et-lbl">등급</span><div class="seg seg-sm" id="effGrade" role="tablist" aria-label="등급"></div></div>
+            <div class="et-group"><span class="et-lbl">정렬</span><div class="seg seg-sm" id="effSort" role="group" aria-label="정렬"></div></div>
+            <div class="et-group"><span class="et-lbl">묶어 보기</span><div class="seg seg-sm" id="alchTierSeg" role="group" aria-label="묶어 보기"></div></div>
           </div>
           <div class="eff-grid" id="effGrid"></div>
           <p class="note">카드를 누르면 무별 · 은별 · 금별 상세와 재료 내역이 나와요. 막대는 기준가 -20% ~ +10% 안에서 지금 값 위치예요 (세로줄 = 기준가).</p>
@@ -128,13 +109,7 @@
     <!-- ═══════════ 시세 기록 ═══════════ -->
     <section class="view" data-view="history">
       <article class="win">
-        <div class="win-title"><h2>주간 시세 그래프</h2><span class="sub">3시간마다 한 점 · 최근 7일</span><span class="spacer"></span>
-          <div class="seg" id="histRange" role="group" aria-label="기간"><button type="button" data-days="1">1일</button><button type="button" data-days="3">3일</button><button type="button" data-days="7" class="is-on">7일</button></div></div>
-        <div class="win-body" id="histDetail"></div>
-      </article>
-
-      <article class="win">
-        <div class="win-title"><h2>등급별 시세</h2><span class="sub">칸을 누르면 위 그래프가 바뀌어요</span><span class="spacer"></span>
+        <div class="win-title"><h2>등급별 시세</h2><span class="sub">칸을 누르면 그래프가 열려요</span><span class="spacer"></span><span class="hist-asof num" id="histAsOf"></span>
           <div class="seg seg-sm" id="histSeg" role="group" aria-label="정렬"></div></div>
         <div class="win-body tight">
           <div class="table-wrap"><table class="table" id="histTable"></table></div>
@@ -142,6 +117,15 @@
         </div>
         <div class="win-foot">신호 기준: 이번 시세가 최근 24시간 최고가의 97% 이상이면 지금 팔기, 90% 이상이면 괜찮음, 그 아래는 기다리기.</div>
       </article>
+      <!-- 그래프: 칸을 눌렀을 때만 -->
+      <div class="eff-modal" id="histModal" hidden>
+        <div class="eff-sheet win hist-sheet" role="dialog" aria-modal="true" aria-label="주간 시세 그래프">
+          <div class="win-title"><h2>주간 시세 그래프</h2><span class="sub">3시간마다 한 점</span><span class="spacer"></span>
+            <div class="seg seg-sm" id="histRange" role="group" aria-label="기간"><button type="button" data-days="1">1일</button><button type="button" data-days="3">3일</button><button type="button" data-days="7" class="is-on">7일</button></div>
+            <button class="btn btn-sm btn-ghost" type="button" data-hist-close aria-label="닫기">닫기 ✕</button></div>
+          <div class="win-body" id="histDetail"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ═══════════ 거래 계산기 ═══════════ -->
@@ -226,6 +210,10 @@
 
     </section>
 
+    <!-- ═══════════ 마을 세금 ═══════════ -->
+    <section class="view" data-view="tax">
+      <div id="taxBody"></div>
+    </section>
   </main>
 
   <footer class="foot">

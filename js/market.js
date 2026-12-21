@@ -1,7 +1,8 @@
 /* ==========================================================================
    market.js — 거래소 시세 검색
-   기린월드 거래소 시세 (https://giraffemc.com/market-prices) 는 아직 공개된
-   데이터 주소(JSON)가 없어서, 지금은
+   기린월드 거래소 시세 (https://giraffemc.com/market-prices) 는 공개 데이터 주소(JSON)가 없고,
+   사이트가 robots.txt 로 /market-prices · /api/market-prices 자동 수집을 막아 두었으며
+   다른 사이트에서 읽을 수 있는 설정(CORS)도 없습니다. 그래서 지금은
      · 검색어를 복사하고 거래소 시세 페이지를 새 탭으로 열고
      · 내 페이지에 있는 상점 판매가 · 재료 단가를 바로 옆에 보여 줍니다.
    공개 데이터 주소가 생기면 MARKET_URL 에 넣기만 하면 이 칸 안에서 바로 결과가 나옵니다.
@@ -72,9 +73,10 @@ async function search(box, q) {
   if (MARKET_URL) {
     try {
       const rows = (await loadRemote()).filter(it => norm(it.name || it.itemName).includes(norm(q))).slice(0, 8);
+      // 거래소 시세 페이지와 같은 모양 { name, avg, min, max, tradeCount } 을 기준으로 읽음
       box.querySelector('.mk-live').innerHTML = rows.length ? rows.map(it => `
         <div class="mk-ref">${icon(it.name || it.itemName, 's')}<span class="nm">${esc(it.name || it.itemName)}</span><span class="spacer"></span>
-          <b class="num">${fmtNum(num(it.price, it.avgPrice, it.lowestPrice, it.minPrice) || 0)}</b></div>`).join('')
+          <span class="mk-v num">평균 <b>${fmtNum(num(it.avg, it.price, it.avgPrice) || 0)}</b>${it.min != null ? ` · ${fmtNum(it.min)}~${fmtNum(it.max)}` : ''}${it.tradeCount ? ` · ${fmtNum(it.tradeCount)}건` : ''}</span></div>`).join('')
         : '<div class="empty">거래소에 그 이름이 없어요</div>';
       return;
     } catch { /* 실패하면 페이지 열기로 */ }

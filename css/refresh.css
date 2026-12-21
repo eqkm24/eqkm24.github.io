@@ -186,3 +186,73 @@ body::before { background: var(--panel); }
   .pop-prices .pop-head #catCards { order: 5; width: 100%; display: flex; }
   .pop-prices .pop-head #catCards button { flex: 1; justify-content: center; }
 }
+
+/* ══ 2026.12.21 (2) ══ */
+/* 상단 바: 글자 브랜드 (누르면 홈) + 시세 시계에 8칸 띠 */
+.brand { text-decoration: none; padding: 4px 2px; border-radius: 10px; }
+.brand-name { font-size: var(--fs-l); letter-spacing: -.02em; white-space: nowrap; }
+.brand:hover .brand-name { color: var(--y-4); }
+.market-chip { gap: 8px; }
+.mk-cap { color: var(--txt-2); white-space: nowrap; }
+.mk-strip { display: inline-grid; grid-template-columns: repeat(8, 7px); gap: 2px; margin-left: 2px; }
+.mk-strip i { height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, var(--panel)); }
+.mk-strip i.past { background: color-mix(in srgb, var(--ink) 25%, var(--panel)); }
+.mk-strip i.now { background: var(--y-3); box-shadow: 0 0 0 1.5px var(--y-1); }
+@media (max-width: 640px) { .mk-strip { display: none; } }
+@media (max-width: 480px) { .mk-cap { display: none; } }
+
+/* 홈: 거래소 검색 크게 */
+.market-win .mk-form .input { font-size: var(--fs-m); padding-block: 10px; }
+.market-win .mk-form .btn { padding-inline: 20px; }
+
+/* 효율 계산기: 사이드 없이 한 줄 설정 + 검색 아래 도구줄 */
+.eff { grid-template-columns: minmax(0, 1fr); }
+.eff-side { position: static; display: block; }
+.eff-side .win-title { display: none; }
+.eff-side .win-body { padding: 12px 16px; }
+.eff-side #alchOptions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.eff-side #alchOptions .field { grid-template-columns: auto minmax(200px, 260px); align-items: center; gap: 10px; }
+.eff-side .eff-sum { margin: 10px 0 0; }
+.eff-tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.et-group { display: flex; align-items: center; gap: 8px; }
+.et-lbl { font-size: var(--fs-xs); color: var(--txt-3); font-weight: 700; }
+@media (max-width: 640px) {
+  .eff-side { display: block; order: 0; }
+  .eff-side > .win:first-child { order: 0; }
+  .eff-main { order: 1; }
+  .eff-side #alchOptions .field { grid-template-columns: 1fr; }
+  .et-group { width: 100%; justify-content: space-between; }
+}
+
+/* 시세 기록 */
+.hist-asof { font-size: var(--fs-xs); color: var(--txt-2); padding: 3px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--edge); }
+.hist-sheet { width: min(980px, 100%); }
+.hist-sheet .win-title { position: sticky; top: 0; z-index: 2; background: var(--panel); }
+
+/* ══ 마을 세금 ══ */
+.tax-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--txt-2); }
+.tax-status .spacer { flex: 1; }
+.lb-dot.is-on { background: var(--gain); box-shadow: 0 0 0 3px var(--gain-bg); border-color: transparent; }
+.lb-dot.is-err { background: var(--loss); box-shadow: 0 0 0 3px var(--loss-bg); border-color: transparent; }
+#taxBody { display: grid; gap: 18px; }
+.tax-kpis { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 14px; }
+.tax-kpi { padding: 16px 18px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--panel); box-shadow: var(--sh-2); display: grid; gap: 4px; align-content: start; }
+.tax-kpi.is-main { background: linear-gradient(150deg, var(--y-1), var(--panel) 80%); border-color: color-mix(in srgb, var(--y-4) 25%, var(--edge)); }
+.tk-v { font-size: 30px; font-weight: 700; line-height: 1.15; color: var(--ink); }
+.tk-v small { font-size: var(--fs-s); font-weight: 300; color: var(--txt-3); margin-left: 4px; }
+.tax-bar { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, var(--panel)); overflow: hidden; margin-top: 6px; }
+.tax-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--y-2), var(--y-3)); }
+.tax-bar.sm { height: 6px; margin-top: 4px; }
+.tax-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.tax-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tm { padding: 10px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
+.tm.is-done { background: var(--gain-bg); border-color: color-mix(in srgb, var(--gain) 30%, transparent); }
+.tm.is-done .tax-bar > i { background: var(--gain); }
+.tm.is-zero { opacity: .75; }
+.tm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tm-name { font-weight: 700; color: var(--ink); }
+.tm-v { font-weight: 700; font-size: var(--fs-s); }
+.tm-sub { font-size: 10.5px; color: var(--txt-3); margin-top: 2px; }
+.tm.is-done .tm-sub { color: var(--gain); font-weight: 700; }
+.tax-log td, .tax-log th { padding: 9px 16px; }
+@media (max-width: 900px) { .tax-kpis, .tax-grid { grid-template-columns: 1fr; } }

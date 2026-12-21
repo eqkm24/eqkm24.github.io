@@ -7,7 +7,7 @@ import { ELIXIRS, GRADE_KEYS, GRADE_NAME, splitGkey, gkey } from './data.js';
 import { rangeOf } from './view-alchemy.js';
 import { stats, sparkline, LEVEL } from './history.js';
 import { fmtNum } from './calc.js';
-import { $, esc, icon } from './ui.js';
+import { $, $$, esc, icon } from './ui.js';
 
 const CYCLE = 3 * 3600e3, KST = 9 * 3600e3;
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -23,11 +23,11 @@ export function initHistoryView() {
   });
   $('#histRange').addEventListener('click', e => {
     const b = e.target.closest('[data-days]');
-    if (b) { days = +b.dataset.days; renderHistoryView(); }
+    if (b) { days = +b.dataset.days; drawSelected(); }
   });
   $('#histTable').addEventListener('click', e => {
     const tr = e.target.closest('[data-key]');
-    if (tr) { selected = tr.dataset.key; renderHistoryView(); $('#histDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    if (tr) { selected = tr.dataset.key; openChart(); }
   });
   // 그래프 위 마우스/터치 → 가장 가까운 점 표시
   const onMove = e => {
@@ -42,7 +42,10 @@ export function initHistoryView() {
   $('#histDetail').addEventListener('mousemove', onMove);
   $('#histDetail').addEventListener('touchmove', onMove, { passive: true });
   $('#histDetail').addEventListener('mouseleave', () => showTip(current ? current.pts.length - 1 : -1));
-  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (document.querySelector('.view[data-view="history"].is-active')) renderHistoryView(); }, 150); });
+  $('#histModal').addEventListener('click', e => { if (e.target.id === 'histModal' || e.target.closest('[data-hist-close]')) closeChart(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#histModal').hidden) closeChart(); });
+  addEventListener('hashchange', closeChart);
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!$('#histModal').hidden) drawSelected(); }, 150); });
 }
 
 const changeText = c => c == null ? '<span class="faint">—</span>'
@@ -54,8 +57,6 @@ const RANK = { sell: 3, ok: 2, wait: 1, new: 0, stale: -1 };
 export function renderHistoryView() {
   $('#histSeg').innerHTML = [['signal', '신호순'], ['wiki', '기본순']]
     .map(([k, l]) => `<button type="button" data-order="${k}" class="${order === k ? 'is-on' : ''}">${l}</button>`).join('');
-  $('#histRange').querySelectorAll('button').forEach(b => b.classList.toggle('is-on', +b.dataset.days === days));
-
   const rows = ELIXIRS.map((e, i) => {
     const grades = Object.fromEntries(GRADE_KEYS.map(g => [g, stats('elixir', gkey(e.name, g))]));
     const best = Math.max(...GRADE_KEYS.map(g => (grades[g] ? RANK[grades[g].level] ?? 0 : -2)));
@@ -66,13 +67,16 @@ export function renderHistoryView() {
   if (!rows.length) {
     $('#histTable').innerHTML = '';
     $('#histEmpty').hidden = false;
-    $('#histDetail').innerHTML = '<div class="empty">기록이 쌓이면 여기 일주일 그래프가 나와요.</div>';
+    $('#histAsOf').textContent = '';
     current = null;
     return;
   }
   $('#histEmpty').hidden = true;
   const keys = rows.flatMap(x => GRADE_KEYS.filter(g => x.grades[g]).map(g => gkey(x.e.name, g)));
-  if (!selected || !keys.includes(selected)) selected = keys[0];
+  if (selected && !keys.includes(selected)) selected = null;
+  // 가장 최근에 바뀐 주기 = 표의 기준 시각
+  const lastC = Math.max(...rows.flatMap(x => GRADE_KEYS.map(g => x.grades[g]?.week.at(-1)?.c || 0)));
+  $('#histAsOf').textContent = lastC ? `${fmtStamp(lastC)} 기준` : '';
 
   $('#histTable').innerHTML = `
     <thead><tr><th>비약</th>${GRADE_KEYS.map(g => `<th class="hc-th"><span class="gchip g-${g}">${GRADE_NAME[g]}</span></th>`).join('')}</tr></thead>
@@ -91,8 +95,29 @@ export function renderHistoryView() {
         }).join('')}
       </tr>`).join('')}</tbody>`;
 
+  if (!$('#histModal').hidden) drawSelected();
+}
+
+const fmtStamp = c => { const d = kstDate(c); const p = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}.${p(d.getUTCMonth() + 1)}.${p(d.getUTCDate())} ${p(d.getUTCHours())}:00`; };
+
+function drawSelected() {
+  if (!selected) return;
+  $('#histRange').querySelectorAll('button').forEach(b => b.classList.toggle('is-on', +b.dataset.days === days));
+  $$('#histTable .hc-cell').forEach(b => b.classList.toggle('is-selected', b.dataset.key === selected));
   const { name, g } = splitGkey(selected);
   renderChart({ key: selected, name, g, label: `${name}의 비약`, s: stats('elixir', selected) });
+}
+function openChart() {
+  $('#histModal').hidden = false;
+  document.body.classList.add('eff-lock');
+  drawSelected();
+}
+function closeChart() {
+  if ($('#histModal').hidden) return;
+  $('#histModal').hidden = true;
+  document.body.classList.remove('eff-lock');
+  selected = null;
+  $$('#histTable .hc-cell').forEach(b => b.classList.remove('is-selected'));
 }
 
 /* 보기 좋은 눈금 간격 */

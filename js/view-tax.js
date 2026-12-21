@@ -2,7 +2,7 @@
    view-tax.js — 마을 세금 현황
    구글 시트 '[기린월드] 스텔라 › 마을 세금' 탭을 CSV 로 읽어 와서 보여 줍니다.
      · 시트는 '링크가 있는 모든 사용자: 뷰어' 공유면 로그인 없이 읽힙니다 (Apps Script 필요 없음).
-     · 화면이 열려 있는 동안 5분마다, 그리고 '새로 불러오기'를 누를 때 다시 읽습니다.
+     · 화면이 열려 있는 동안 1분마다, 그리고 '새로 불러오기'를 누를 때 다시 읽습니다.
      · 마지막으로 읽은 내용은 이 브라우저에 보관해 두고, 못 읽을 때 대신 보여 줍니다.
    시트 모양이 바뀌면 parseTax() 만 고치면 됩니다.
      '이름' 줄 + 바로 아래 '마을 세금 합' 줄 → 마을원별 납부 합계
@@ -22,9 +22,23 @@ export const TAX_SHEET = {
 const CSV_URL = () => `https://docs.google.com/spreadsheets/d/${TAX_SHEET.id}/export?format=csv&gid=${TAX_SHEET.gid}`;
 const SHEET_URL = () => `https://docs.google.com/spreadsheets/d/${TAX_SHEET.id}/edit?gid=${TAX_SHEET.gid}#gid=${TAX_SHEET.gid}`;
 const CACHE = 'taxCache';            // { at, data }
-const REFRESH_MS = 5 * 60e3;
+const REFRESH_MS = 60e3;            // 1분마다 (창이 숨겨져 있으면 쉼)
 
 let state = { status: 'idle', error: '' };
+const subs = new Set();
+export const onTax = fn => subs.add(fn);
+const notify = () => subs.forEach(fn => fn());
+const ago = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 전`; };
+/* 설정 팝업에 보여 줄 상태 */
+export function taxInfo() {
+  const cache = store.get(CACHE, null);
+  return {
+    status: state.status, sheetUrl: SHEET_URL(),
+    text: state.status === 'loading' ? '시트를 읽는 중…' : state.status === 'error' ? state.error
+      : cache ? `${ago(cache.at)} 읽음 · 마을 세금 화면을 보는 동안 1분마다 다시 읽어요` : '마을 세금 화면을 열면 시트를 읽어 와요',
+  };
+}
+export const refreshTax = () => load(true);
 let sort = 'paid';                   // paid · name · sheet
 let timer = null;
 
@@ -97,6 +111,7 @@ export function parseTax(rows) {
 async function load(manual = false) {
   clearTimeout(timer);
   state = { ...state, status: 'loading' };
+  notify();
   if (isOn()) renderTax();
   try {
     const res = await fetch(CSV_URL(), { cache: 'no-store' });
@@ -110,6 +125,7 @@ async function load(manual = false) {
   } catch (e) {
     state = { status: 'error', error: e.message.includes('공개') ? e.message : '시트를 불러오지 못했어요 (공유 설정이나 인터넷 연결을 확인해 주세요)' };
   }
+  notify();
   if (isOn()) renderTax();
   timer = setTimeout(() => { if (isOn() && !document.hidden) load(); else timer = null; }, REFRESH_MS);
 }
@@ -118,27 +134,18 @@ const isOn = () => !!document.querySelector('.view[data-view="tax"].is-active');
 export function initTax() {
   const v = $('.view[data-view="tax"]');
   v.addEventListener('click', e => {
-    if (e.target.closest('#taxRefresh')) load(true);
     const s = e.target.closest('[data-tsort]');
     if (s) { sort = s.dataset.tsort; renderTax(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && isOn() && !timer) load(); });
 }
 
-const ago = t => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 전`; };
-
 export function renderTax() {
   const cache = store.get(CACHE, null);
-  // 처음 열거나 5분이 지났으면 다시 읽기
+  // 처음 열거나 1분이 지났으면 다시 읽기
   if (state.status === 'idle' || (state.status === 'online' && cache && Date.now() - cache.at > REFRESH_MS)) { load(); if (!cache) return; }
   const box = $('#taxBody');
-  const statusHtml = `<div class="tax-status">
-      <span class="lb-dot ${state.status === 'online' ? 'is-on' : state.status === 'error' ? 'is-err' : ''}"></span>
-      <span>${state.status === 'loading' ? '시트를 읽는 중…' : state.status === 'error' ? esc(state.error) : cache ? `${ago(cache.at)} 시트에서 읽음 · 5분마다 다시 읽어요` : ''}</span>
-      <span class="spacer"></span>
-      <a class="btn btn-sm btn-ghost" href="${SHEET_URL()}" target="_blank" rel="noopener">시트 열기 ↗</a>
-      <button class="btn btn-sm" type="button" id="taxRefresh">새로 불러오기</button>
-    </div>`;
+  const statusHtml = '';   // 불러오기 상태 · 새로 불러오기는 설정 팝업에
   if (!cache) { box.innerHTML = statusHtml + '<div class="empty">시트를 읽어 오는 중이에요.</div>'; return; }
 
   const d = cache.data;

@@ -256,3 +256,22 @@ body::before { background: var(--panel); }
 .tm.is-done .tm-sub { color: var(--gain); font-weight: 700; }
 .tax-log td, .tax-log th { padding: 9px 16px; }
 @media (max-width: 900px) { .tax-kpis, .tax-grid { grid-template-columns: 1fr; } }
+
+/* 홈 바로가기: 앞 아이콘 칸 없이 글자만 */
+.tile { padding: 16px 18px; min-height: 0; }
+.tile::before { display: none; }
+.tile .t { display: flex; align-items: center; gap: 8px; }
+.tile .t::after { content: "→"; margin-left: auto; color: var(--txt-3); font-weight: 300; transition: transform .15s, color .15s; }
+.tile:hover .t::after { transform: translateX(3px); color: var(--ink); }
+.tile-alarm .ico-alarm, .tile-alarm::after { display: none; }
+
+/* 브랜드 누르면 홈이 줌인되듯 열림 */
+.brand { transition: transform .18s cubic-bezier(.2,.9,.3,1.3); }
+.brand:hover { transform: scale(1.04); }
+.brand:active { transform: scale(.94); }
+.view.is-active.zoom-in { animation: zoom-in .45s cubic-bezier(.16,1,.3,1); transform-origin: 50% 0; }
+@keyframes zoom-in {
+  from { opacity: 0; transform: scale(.9); filter: blur(4px); }
+  60%  { opacity: 1; filter: blur(0); }
+  to   { opacity: 1; transform: none; filter: none; }
+}

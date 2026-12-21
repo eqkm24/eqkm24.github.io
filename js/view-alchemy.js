@@ -160,7 +160,7 @@ function cardHtml(x, G, sel, nextRank) {
         ${ok ? `<span class="medal num${rank <= 3 ? ' m' + rank : ''}">${rank}</span>` : '<span class="medal is-none">–</span>'}
         ${icon(x.e.name, 'm')}
         <div class="ec-title"><div class="ec-name">${esc(x.e.name)}의 비약</div>
-          <div class="ec-tags"><span class="chip stage">${x.e.vanilla ? '바닐라' : 'Lv ' + x.e.lv}</span>${job ? `<span class="chip">${job.ic} ${job.n}</span>` : ''}${mi ? `<span class="chip">${esc(mi.mineral)} ${MIN_SHORT[mi.grade]} ${mi.qty}</span>` : ''}${x.locked ? `<span class="chip lock">Lv ${x.e.lv} 해금</span>` : ''}</div></div>
+          <div class="ec-tags"><span class="chip stage">${x.e.vanilla ? '바닐라' : 'Lv ' + x.e.lv}</span>${job ? `<span class="chip">${job.ic} ${job.n}</span>` : ''}${x.e.min ? `<span class="chip" title="순수 ${x.e.min.pure}${x.e.min.alch ? ` = 연금 ${x.e.min.alch}` : ''}${x.e.min.hard ? ` = 강화 ${x.e.min.hard}` : ''}">순수한 ${esc(x.e.min.m)} ${x.e.min.pure}</span>` : ''}${x.locked ? `<span class="chip lock">Lv ${x.e.lv} 해금</span>` : ''}</div></div>
       </div>
       ${v.price ? `
       <div class="ec-main">

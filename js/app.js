@@ -83,6 +83,16 @@ initSync();
 initLive();     // 기린월드 공식 변동 시세 자동 반영
 onLive(() => { if (isOpen('prices')) renderPrices(); });   // firebase-config.js 가 채워져 있으면 DB 연동 시작
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+/* 김미루네 작업실 → 홈을 줌인되듯 열기 (이미 홈이어도) */
+$('.brand').addEventListener('click', e => {
+  e.preventDefault();
+  if (location.hash !== '#home') history.pushState(null, '', '#home');
+  show('home');
+  const v = $('.view[data-view="home"]');
+  v.classList.remove('zoom-in'); void v.offsetWidth; v.classList.add('zoom-in');
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+$('.view[data-view="home"]').addEventListener('animationend', e => e.currentTarget.classList.remove('zoom-in'));
 show(location.hash.slice(1) || 'home');
 tick();
 setInterval(tick, 1000);

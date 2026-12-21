@@ -9,6 +9,7 @@ import { $, esc, toast, armButton, profile, patch as patchKey, clampLv, stepper,
 import { MAX_LV } from './data.js';
 import { syncState, onSyncState } from './sync.js';
 import { liveState, onLive } from './live.js';
+import { taxInfo, onTax, refreshTax } from './view-tax.js';
 
 const DEFAULT = { accent: 'yellow', font: 'm', compact: false, dots: true, motion: true };
 
@@ -43,6 +44,7 @@ export function initSettings() {
   store.on(KEYS.settings, () => { applySettings(); renderSettings(); });
   onSyncState(() => renderSettings());
   onLive(() => renderSettings());
+  onTax(() => renderSettings());
 
   const body = $('#settingsBody');
   wireSteppers(body);
@@ -56,6 +58,7 @@ export function initSettings() {
     if (f) patch({ font: f.dataset.font });
     const t = e.target.closest('[data-toggle]');
     if (t) patch({ [t.dataset.toggle]: !settings()[t.dataset.toggle] });
+    if (e.target.closest('#taxRefresh')) refreshTax();
     if (e.target.closest('#setReset')) { applySettings({ ...DEFAULT }); store.set(KEYS.settings, { ...DEFAULT }); toast('설정을 처음으로 되돌렸어요'); }
     const wipe = e.target.closest('#setWipe');
     if (wipe) armButton(wipe, '입력한 시세·단가 지우기', () => {
@@ -79,6 +82,20 @@ function liveRow() {
   return `
     <div class="set-row">
       <div class="set-text"><div class="set-title">기린월드 공식 시세</div><div class="set-desc">${esc(desc)}</div></div>
+      <span class="${cls}">${label}</span>
+    </div>`;
+}
+
+function taxRow() {
+  const t = taxInfo();
+  const [cls, label] = t.status === 'online' ? ['chip fresh', '연결됨'] : t.status === 'error' ? ['chip stale', '못 읽음'] : t.status === 'loading' ? ['chip season', '읽는 중…'] : ['chip', '대기'];
+  return `
+    <div class="set-row">
+      <div class="set-text"><div class="set-title">마을 세금 시트</div><div class="set-desc">${esc(t.text)}</div>
+        <div class="row" style="gap:6px;margin-top:6px">
+          <button class="btn btn-sm" type="button" id="taxRefresh">새로 불러오기</button>
+          <a class="btn btn-sm btn-ghost" href="${t.sheetUrl}" target="_blank" rel="noopener">시트 열기 ↗</a>
+        </div></div>
       <span class="${cls}">${label}</span>
     </div>`;
 }
@@ -138,6 +155,7 @@ export function renderSettings() {
       <h3>데이터</h3>
       ${syncRow()}
       ${liveRow()}
+      ${taxRow()}
       <div class="row">
         <button class="btn btn-sm" type="button" id="setReset">설정 처음으로</button>
         <button class="btn btn-sm btn-danger" type="button" id="setWipe">입력한 시세·단가 지우기</button>

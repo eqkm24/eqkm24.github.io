@@ -6,6 +6,28 @@
   <title>김미루네 작업실</title>
   <meta name="claude:viewport-fit-sides" content="cover">
   <link rel="icon" type="image/svg+xml" href="img/star.svg">
+  <!-- 공식 변동 시세: 모듈을 기다리지 않고 바로 요청 -->
+  <link rel="preconnect" href="https://giraffemc.com" crossorigin>
+  <script>window.__livePrefetch=fetch('https://giraffemc.com/prices.json?shop='+encodeURIComponent('연금술사 상점'),{cache:'no-store',priority:'high'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});</script>
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/firebase-config.js">
+  <link rel="modulepreload" href="js/sync.js">
+  <link rel="modulepreload" href="js/live.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/calc.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/dock.js">
+  <link rel="modulepreload" href="js/history.js">
+  <link rel="modulepreload" href="js/view-home.js">
+  <link rel="modulepreload" href="js/view-alchemy.js">
+  <link rel="modulepreload" href="js/view-history.js">
+  <link rel="modulepreload" href="js/view-trade.js">
+  <link rel="modulepreload" href="js/view-prices.js">
+  <link rel="modulepreload" href="js/view-alarm.js">
+  <link rel="modulepreload" href="js/view-tax.js">
+  <link rel="modulepreload" href="js/settings.js">
+  <link rel="modulepreload" href="js/market.js">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/refresh.css">
@@ -89,12 +111,11 @@
             <span class="eff-count" id="effCount"></span>
           </div>
           <div class="eff-tools" id="effTools">
-            <div class="et-group"><span class="et-lbl">등급</span><div class="seg seg-sm" id="effGrade" role="tablist" aria-label="등급"></div></div>
-            <div class="et-group"><span class="et-lbl">정렬</span><div class="seg seg-sm" id="effSort" role="group" aria-label="정렬"></div></div>
-            <div class="et-group"><span class="et-lbl">묶어 보기</span><div class="seg seg-sm" id="alchTierSeg" role="group" aria-label="묶어 보기"></div></div>
+            <span class="et-lbl">정렬</span>
+            <div class="pills" id="alchTierSeg" role="tablist" aria-label="정렬"></div>
           </div>
           <div class="eff-grid" id="effGrid"></div>
-          <p class="note">카드를 누르면 무별 · 은별 · 금별 상세와 재료 내역이 나와요. 막대는 기준가 -20% ~ +10% 안에서 지금 값 위치예요 (세로줄 = 기준가).</p>
+          <p class="note">큰 숫자는 세 등급 중 1병당 이윤이 가장 높은 값이에요. 카드를 누르면 무별 · 은별 · 금별 상세와 재료 내역이 나와요.</p>
         </div>
       </div>
 
@@ -110,7 +131,7 @@
     <!-- ═══════════ 시세 기록 ═══════════ -->
     <section class="view" data-view="history">
       <article class="win">
-        <div class="win-title"><h2>등급별 시세</h2><span class="sub">칸을 누르면 그래프가 열려요</span><span class="spacer"></span><span class="hist-asof num" id="histAsOf"></span>
+        <div class="win-title"><h2>등급별 시세</h2><span class="sub">칸을 누르면 바로 아래에 그래프가 펼쳐져요</span><span class="spacer"></span><span class="hist-asof num" id="histAsOf"></span>
           <div class="seg seg-sm" id="histSeg" role="group" aria-label="정렬"></div></div>
         <div class="win-body tight">
           <div class="table-wrap"><table class="table" id="histTable"></table></div>
@@ -119,8 +140,8 @@
         <div class="win-foot">신호 기준: 이번 시세가 최근 24시간 최고가의 97% 이상이면 지금 팔기, 90% 이상이면 괜찮음, 그 아래는 기다리기.</div>
       </article>
       <!-- 그래프: 칸을 눌렀을 때만 -->
-      <div class="eff-modal" id="histModal" hidden>
-        <div class="eff-sheet win hist-sheet" role="dialog" aria-modal="true" aria-label="주간 시세 그래프">
+      <div id="histStore" hidden>
+        <div class="hist-sheet" aria-label="주간 시세 그래프">
           <div class="win-title"><h2>주간 시세 그래프</h2><span class="sub">3시간마다 한 점</span><span class="spacer"></span>
             <div class="seg seg-sm" id="histRange" role="group" aria-label="기간"><button type="button" data-days="1">1일</button><button type="button" data-days="3">3일</button><button type="button" data-days="7" class="is-on">7일</button></div>
             <button class="btn btn-sm btn-ghost" type="button" data-hist-close aria-label="닫기">닫기 ✕</button></div>

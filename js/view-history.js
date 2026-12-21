@@ -26,8 +26,9 @@ export function initHistoryView() {
     if (b) { days = +b.dataset.days; drawSelected(); }
   });
   $('#histTable').addEventListener('click', e => {
+    if (e.target.closest('[data-hist-close]')) { closeChart(); return; }
     const tr = e.target.closest('[data-key]');
-    if (tr) { selected = tr.dataset.key; openChart(); }
+    if (tr) { if (selected === tr.dataset.key) closeChart(); else { selected = tr.dataset.key; openChart(); } }
   });
   // 그래프 위 마우스/터치 → 가장 가까운 점 표시
   const onMove = e => {
@@ -42,14 +43,31 @@ export function initHistoryView() {
   $('#histDetail').addEventListener('mousemove', onMove);
   $('#histDetail').addEventListener('touchmove', onMove, { passive: true });
   $('#histDetail').addEventListener('mouseleave', () => showTip(current ? current.pts.length - 1 : -1));
-  $('#histModal').addEventListener('click', e => { if (e.target.id === 'histModal' || e.target.closest('[data-hist-close]')) closeChart(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#histModal').hidden) closeChart(); });
-  addEventListener('hashchange', closeChart);
-  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!$('#histModal').hidden) drawSelected(); }, 150); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && selected) closeChart(); });
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (selected) drawSelected(); }, 150); });
 }
 
 const changeText = c => c == null ? '<span class="faint">—</span>'
   : `<span class="${c > 0 ? 'gain' : c < 0 ? 'loss' : 'muted'}">${c > 0 ? '▲' : c < 0 ? '▼' : '–'} ${Math.abs(c).toFixed(1)}%</span>`;
+/* 표 칸용: 색 배지 + 금액 차이 */
+const changeBadge = (c, cur, prev) => c == null
+  ? '<span class="hc-chg is-flat">첫 기록</span>'
+  : `<span class="hc-chg ${c > 0 ? 'is-up' : c < 0 ? 'is-down' : 'is-flat'}">${c > 0 ? '▲' : c < 0 ? '▼' : '−'} ${Math.abs(c).toFixed(1)}%<small class="num">${c ? `${c > 0 ? '+' : '−'}${fmtNum(Math.abs(cur - prev))}` : '변동 없음'}</small></span>`;
+
+/* 그래프 패널: 누른 칸의 줄 바로 아래에 펼침 (안 쓸 때는 #histStore 에 보관) */
+const panel = () => $('.hist-sheet');
+function parkPanel() { const el = panel(); if (el && el.parentElement.id !== 'histStore') $('#histStore').append(el); $$('#histTable .hc-expand').forEach(tr => tr.remove()); }
+function placePanel() {
+  const cell = $(`#histTable [data-key="${CSS.escape(selected)}"]`);
+  if (!cell) return false;
+  const tr = cell.closest('tr');
+  const ex = document.createElement('tr');
+  ex.className = 'hc-expand';
+  ex.innerHTML = '<td colspan="4"></td>';
+  tr.after(ex);
+  ex.firstElementChild.append(panel());
+  return true;
+}
 
 const RANK = { sell: 3, ok: 2, wait: 1, new: 0, stale: -1 };
 
@@ -78,6 +96,7 @@ export function renderHistoryView() {
   const lastC = Math.max(...rows.flatMap(x => GRADE_KEYS.map(g => x.grades[g]?.week.at(-1)?.c || 0)));
   $('#histAsOf').textContent = lastC ? `${fmtStamp(lastC)} 기준` : '';
 
+  parkPanel();
   $('#histTable').innerHTML = `
     <thead><tr><th>비약</th>${GRADE_KEYS.map(g => `<th class="hc-th"><span class="gchip g-${g}">${GRADE_NAME[g]}</span></th>`).join('')}</tr></thead>
     <tbody>${rows.map(x => `
@@ -88,14 +107,15 @@ export function renderHistoryView() {
           if (!st) return `<td class="hc"><span class="faint">—</span></td>`;
           return `<td class="hc">
             <button type="button" class="hc-cell${k === selected ? ' is-selected' : ''}" data-key="${esc(k)}" aria-label="${esc(x.e.name)}의 비약 ${GRADE_NAME[g]} 그래프 보기">
-              <span class="hc-top"><b class="num">${fmtNum(st.cur)}</b>${changeText(st.change)}</span>
+              <span class="hc-price num">${fmtNum(st.cur)}<small>쿠키</small></span>
+              ${changeBadge(st.change, st.cur, st.prev)}
               ${sparkline(st.series, 88, 22)}
               <span class="hc-bot"><span class="sig ${LEVEL[st.level].cls}">${LEVEL[st.level].label}</span><small class="faint num">24h ${fmtNum(st.max)}</small></span>
             </button></td>`;
         }).join('')}
       </tr>`).join('')}</tbody>`;
 
-  if (!$('#histModal').hidden) drawSelected();
+  if (selected && placePanel()) drawSelected();
 }
 
 const fmtStamp = c => { const d = kstDate(c); const p = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}.${p(d.getUTCMonth() + 1)}.${p(d.getUTCDate())} ${p(d.getUTCHours())}:00`; };
@@ -108,15 +128,15 @@ function drawSelected() {
   renderChart({ key: selected, name, g, label: `${name}의 비약`, s: stats('elixir', selected) });
 }
 function openChart() {
-  $('#histModal').hidden = false;
-  document.body.classList.add('eff-lock');
+  parkPanel();
+  if (!placePanel()) return;
   drawSelected();
+  panel().closest('tr').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function closeChart() {
-  if ($('#histModal').hidden) return;
-  $('#histModal').hidden = true;
-  document.body.classList.remove('eff-lock');
+  if (!selected) return;
   selected = null;
+  parkPanel();
   $$('#histTable .hc-cell').forEach(b => b.classList.remove('is-selected'));
 }
 

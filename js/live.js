@@ -2,7 +2,8 @@
    live.js — 기린월드 공식 변동 시세 자동 반영
    https://giraffemc.com/prices.json  (로그인 없음 · CORS 허용 · 약 30초마다 갱신)
 
-   · 2분마다 (그리고 상점 가격이 바뀌는 시각 직후) 불러옵니다. 창이 숨겨져 있으면 쉽니다.
+   · 30초마다, 상점 가격이 바뀌는 정각엔 3초 뒤 바로 불러옵니다. 창이 숨겨져 있으면 쉽니다.
+   · 첫 요청은 index.html 이 모듈보다 먼저 보내 둡니다 (window.__livePrefetch).
    · 요리사 상점 → 요리 판매가, 연금술사 상점 → 비약 판매가,
      그 밖의 상점(농부 · 목수 · 어부 등) → 재료 단가 에 '일반' 등급 가격을 넣습니다.
    · 값이 바뀐 품목만 저장하므로 Firebase 에도 바뀐 것만 올라갑니다.
@@ -17,7 +18,7 @@ import { cycleInfo, recipeIngredients, elixirIngredientNames } from './calc.js';
 export const LIVE_URL = 'https://giraffemc.com/prices.json';
 /* 연금술사 상점만 받아 트래픽을 줄임 (비면 전체로 다시 시도) */
 const LIVE_URL_ALCH = `${LIVE_URL}?shop=${encodeURIComponent('연금술사 상점')}`;
-const POLL_MS = 120e3;
+const POLL_MS = 30e3;   // 공식 시세가 약 30초마다 갱신 · 연금술사 상점만 받아 몇 KB
 const GRADE = { common: 'common', uncommon: 'uncommon', rare: 'rare', 일반: 'common', 고급: 'uncommon', 희귀: 'rare' };
 export const GRADE_LABEL = { common: '무별', uncommon: '은별', rare: '금별' };
 /* 공식 시세 이름 → 위키(이 페이지) 이름 */
@@ -101,30 +102,45 @@ export function applyLive(json) {
   return grades;
 }
 
-let timer = null;
+let timer = null, busy = false;
+const getJson = async url => {
+  const res = await fetch(url, { cache: 'no-store', priority: 'high' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
 async function poll() {
   clearTimeout(timer);
   if (document.hidden) { timer = setTimeout(poll, POLL_MS); return; }
+  if (busy) return;
+  busy = true;
+  const prevNext = state.nextChangeAt;
   try {
-    let res = await fetch(LIVE_URL_ALCH, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    let json = await res.json();
-    if (!(json.items || []).length) {              // 상점 이름이 바뀌었으면 전체로
-      res = await fetch(LIVE_URL, { cache: 'no-store' });
-      json = await res.json();
-    }
+    // 첫 번째는 index.html 이 페이지를 읽자마자 미리 보낸 요청을 그대로 씀 (모듈 로딩을 안 기다림)
+    let json = window.__livePrefetch ? await window.__livePrefetch : null;
+    window.__livePrefetch = null;
+    if (!json) json = await getJson(LIVE_URL_ALCH);
+    if (!(json.items || []).length) json = await getJson(LIVE_URL);   // 상점 이름이 바뀌었으면 전체로
     applyLive(json);
   } catch (e) {
     setState({ status: 'error', error: state.at ? '최근 불러오기에 실패했어요. 잠시 뒤 다시 시도해요' : '공식 시세를 불러오지 못했어요 (이 주소에서는 외부 연결이 막혀 있을 수 있어요)' });
   }
-  // 다음: 2분 뒤, 또는 상점 가격이 바뀌는 시각 + 20초 중 빠른 쪽
-  const toChange = state.nextChangeAt ? state.nextChangeAt - Date.now() + 20e3 : Infinity;
-  timer = setTimeout(poll, Math.max(15e3, Math.min(POLL_MS, toChange)));
+  busy = false;
+  // 다음 확인 시각
+  //  · 평소: 30초마다 (공식 시세가 약 30초마다 갱신)
+  //  · 가격이 바뀌는 정각: 정각 + 3초에 바로 확인
+  //  · 정각이 지났는데 아직 새 시세가 아니면: 5초 뒤 다시
+  const now = Date.now();
+  let wait = POLL_MS;
+  if (state.nextChangeAt && state.nextChangeAt <= now && state.nextChangeAt === prevNext) wait = 5e3;
+  else if (state.nextChangeAt) wait = Math.min(POLL_MS, Math.max(3e3, state.nextChangeAt - now + 3e3));
+  if (state.status === 'error') wait = Math.min(wait, 15e3);
+  timer = setTimeout(poll, wait);
 }
 
 export function initLive() {
   setState({ status: 'loading' });
   poll();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  addEventListener('online', () => poll());
 }
 export const refreshLive = () => poll();

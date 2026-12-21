@@ -183,22 +183,14 @@ function cardHtml(x, G, sel, nextRank) {
 function renderOptions(ctx, o, sort) {
   const p = profile();
   $('#alchSummary').innerHTML = `<b>${ctx.tier.tier}차</b> · 작업당 <b>${ctx.tier.perTask}병</b> · 재료 손실 방지 <b>${fmtNum(ctx.lvFx.lossGuard, 1)}%</b>${ctx.bonusPct ? ` · 축복 <b>+${ctx.bonusPct}%</b>` : ''}`;
-  if (!$('#alLv')) {   // 처음 한 번만 그림 (입력 중 포커스 유지)
+  if (!$('#alPestle')) {   // 처음 한 번만 그림
     $('#alchOptions').innerHTML = `
-      ${stepper('alLv', p.alchLv, { label: '연금술사 숙련도' })}
       <div class="field"><label for="alPestle">막자 강화 · 토트의 축복</label>
         <select class="select" id="alPestle">${toolOptions('pestle', p.tools.pestle)}</select></div>
-      <div class="field"><label for="alMineral">광물 넣는 방법</label>
-        <select class="select" id="alMineral">
-          <option value="cheap">가장 싼 등급으로 (순수 1 = 연금 3 = 강화 6)</option>
-          <option value="pure">전부 순수한 광물로 (9종 희귀 확정)</option>
-        </select></div>
       <label class="check"><input type="checkbox" id="alScale"> 작업당 개수만큼 재료 소모</label>`;
   }
-  if (document.activeElement !== $('#alLv')) $('#alLv').value = p.alchLv;
   $('#alPestle').value = p.tools.pestle;
   $('#alScale').checked = !!o.scaleIngredients;
-  $('#alMineral').value = ctx.mineralMode;
   $('#alUnlocked').checked = !!o.unlockedOnly;
   $('#effGrade').innerHTML = GRADE_KEYS.map(g => `<button type="button" role="tab" aria-selected="${o.sortGrade === g}" data-sg="${g}" class="g-${g}${o.sortGrade === g ? ' is-on' : ''}"><span class="gchip g-${g}">${GRADE_NAME[g]}</span><small>${GRADE_SUB[g]}</small></button>`).join('');
   $('#effSort').innerHTML = SORTS.map(([k, l]) => `<button type="button" data-sk="${k}" class="${sort === k ? 'is-on' : ''}">${l}</button>`).join('');
@@ -218,7 +210,7 @@ function renderDetail(x, ctx) {
     <div class="detail-hero">${icon(e.name, 'l')}<div><div class="dh-name">${esc(e.name)}의 비약</div>
       <div class="dh-sub">${JOB_OF[e.job] ? `${JOB_OF[e.job].ic} ${JOB_OF[e.job].n} · ` : ''}${esc(e.effect)} · ${e.vals.map((v, i) => `${GRADE_NAME[GRADE_KEYS[i]]} ${v}${e.unit}`).join(' / ')}</div></div></div>
     ${x.rareSure ? '<p class="sure-note">광물 칸을 모두 <b>순수한 광물</b>로 채워서 확률과 상관없이 <b>금별(희귀)</b>로 나와요. 이 비약은 금별 값으로 계산해요.</p>'
-      : e.rareSure ? '<p class="sure-note is-hint">광물 칸을 모두 순수한 광물로 채우면 금별(희귀) 확정이에요. 왼쪽 <b>광물 넣는 방법</b>에서 바꿔 볼 수 있어요.</p>' : ''}
+      : e.rareSure ? '<p class="sure-note is-hint">광물 칸을 모두 순수한 광물로 채우면 확률과 상관없이 금별(희귀)로 나와요.</p>' : ''}
 
     <div class="gcards">${GRADE_KEYS.map(g => {
       const v = x.grades[g];
@@ -246,8 +238,8 @@ function renderDetail(x, ctx) {
       </div>`).join('')}
     </div>
     <div class="row" style="justify-content:flex-end;gap:6px">
-      <a class="btn btn-sm" href="#prices" data-goto-cat="elixir">판매가 수정</a>
-      <a class="btn btn-sm" href="#prices" data-goto-cat="alchIng">재료 단가 수정 →</a>
+      <button class="btn btn-sm" type="button" data-open="prices" data-goto-cat="elixir">판매가 수정</button>
+      <button class="btn btn-sm" type="button" data-open="prices" data-goto-cat="alchIng">재료 단가 수정</button>
     </div>
     <div class="calc-lines">
       <div class="calc-line"><span class="k">재료 1세트 (물병 포함)</span><span class="num">${fmtNum(x.perSet)} 쿠키</span></div>

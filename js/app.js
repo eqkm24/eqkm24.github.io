@@ -12,7 +12,7 @@ import { $, $$ } from './ui.js';
 import { initHome, renderHome, tickHome } from './view-home.js';
 import { initAlchemy, renderAlchemy } from './view-alchemy.js';
 import { initAlarm, renderAlarm, tickAlarm } from './view-alarm.js';
-import { initDock } from './dock.js';
+import { initDock, onOpen, isOpen } from './dock.js';
 import { initSettings, renderSettings } from './settings.js';
 import { initSync } from './sync.js';
 import { initMarket } from './market.js';
@@ -22,18 +22,20 @@ import { initPrices, renderPrices } from './view-prices.js';
 import { initTrade, renderTrade } from './view-trade.js';
 import { initLive, onLive } from './live.js';
 
+const openPrices = () => document.querySelector('.dock-btn[data-open="prices"]').click();
+
 const VIEWS = {
   home:    { init: initHome,    render: renderHome,    tick: tickHome },
   calc:    { init: initAlchemy, render: renderAlchemy },
   history: { init: initHistoryView, render: renderHistoryView },
   trade:   { init: initTrade,   render: renderTrade },
-  prices:  { init: initPrices,  render: renderPrices },
 };
 
 let current = 'home';
 
 function show(name) {
   if (name === 'alchemy' || name === 'cook') name = 'calc';   // 예전 주소(#cook)도 비약 계산기로
+  if (name === 'prices') { history.replaceState(null, '', '#home'); name = 'home'; setTimeout(() => openPrices(), 0); }   // 예전 #prices 주소
   if (!VIEWS[name]) name = 'home';
   current = name;
   $$('.view').forEach(v => v.classList.toggle('is-active', v.dataset.view === name));
@@ -56,11 +58,13 @@ function tick() {
 /* 저장값이 바뀌면 지금 화면만 다시 그림 (알람은 팝업만) */
 Object.values(KEYS).forEach(k => {
   if (k === KEYS.alarms) store.on(k, () => renderAlarm());
-  else store.on(k, () => VIEWS[current].render());
+  else store.on(k, () => { VIEWS[current].render(); if (isOpen('prices')) renderPrices(); });
 });
 
 Object.values(VIEWS).forEach(v => v.init());
+initPrices();
 initDock();
+onOpen('prices', renderPrices);   // 시세 입력은 팝업 (메뉴 · 오른쪽 아래 ₩ 버튼)
 initAlarm();
 initSettings();
 initMarket();
@@ -69,7 +73,7 @@ renderSettings();
 renderAlarm();
 initSync();
 initLive();     // 기린월드 공식 변동 시세 자동 반영
-onLive(() => { if (current === 'prices') VIEWS.prices.render(); });   // firebase-config.js 가 채워져 있으면 DB 연동 시작
+onLive(() => { if (isOpen('prices')) renderPrices(); });   // firebase-config.js 가 채워져 있으면 DB 연동 시작
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(location.hash.slice(1) || 'home');
 tick();

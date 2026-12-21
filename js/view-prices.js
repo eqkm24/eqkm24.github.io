@@ -13,6 +13,7 @@ import {
   ingPricesRaw, selfSupply, toggleSelf,
 } from './ui.js';
 import { rangeOf } from './view-alchemy.js';
+import { isOpen } from './dock.js';
 
 /* ── 재료 목록: 레시피에서 자동으로 모음 + 어디에 쓰이는지 ── */
 function collect(list, getIngs, groupOf) {
@@ -48,7 +49,7 @@ export function initPrices() {
   /* 다른 화면의 '재료 단가 수정하기' → 해당 카테고리로 열기 */
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-goto-cat]');
-    if (a) { setPriceCat(a.dataset.gotoCat); if (location.hash === '#prices') renderPrices(); }
+    if (a) { setPriceCat(a.dataset.gotoCat); if (isOpen('prices')) renderPrices(); }
   }, true);
 
   /* 붙여넣기 */
@@ -138,10 +139,8 @@ export function renderPrices() {
     const s = sm[c.id];
     const pct = Math.round(s.done / s.total * 100);
     return `
-      <button class="cat-card${cat === c.id ? ' is-on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-cat="${c.id}" title="${c.sub}">
-        <span class="cc-name">${c.name}</span>
-        <span class="cc-count num">${s.done}/${s.total}</span>
-        <span class="cc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+      <button class="${cat === c.id ? 'is-on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-cat="${c.id}" title="${c.sub} · ${pct}% 채움">
+        ${c.name} <span class="cc-count num">${s.done}/${s.total}</span>
       </button>`;
   }).join('');
   renderList();
@@ -149,7 +148,6 @@ export function renderPrices() {
 
 function renderList() {
   const c = CATS.find(x => x.id === cat);
-  $('#catTitle').textContent = c.name;
   const q = query.toLowerCase();
   const match = name => !q || name.toLowerCase().includes(q);
   let html = '';
@@ -208,8 +206,6 @@ function renderList() {
   const isProd = cat === 'elixir';
   const label = isProd ? '판매가 전부 지우기' : '이 재료 단가 전부 지우기';
   $('#catFoot').innerHTML = `
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <span>${isProd ? '칸 아래 숫자는 이번 주기 변동 범위(기준가 -20% ~ +10%)예요. 지난 주기에 넣은 값은 <b>지난 시세</b>로 표시되고, 판매가는 다 같이 공유돼요.' : '심재 · 광물은 비워 두면 위키 상점 판매 값(심재는 희귀 13쿠키)으로 계산해요. 재료 단가는 다 같이 공유되고, <b>직접</b> 표시는 내 브라우저에만 저장돼요.'}</span>
-      <button class="btn btn-ghost btn-sm" id="clearCat" type="button" data-label="${label}">${label}</button>
-    </div>`;
+    <span class="pf-note">${isProd ? '칸 아래 숫자는 이번 주기 변동 범위(기준가 -20% ~ +10%)예요. 지난 주기에 넣은 값은 <b>지난 시세</b>로 표시되고, 판매가는 다 같이 공유돼요.' : '심재 · 광물은 비워 두면 위키 상점 판매 값(심재는 희귀 13쿠키)으로 계산해요. 재료 단가는 다 같이 공유되고, <b>직접</b> 표시는 내 브라우저에만 저장돼요.'}</span>
+    <button class="btn btn-ghost btn-sm" id="clearCat" type="button" data-label="${label}">${label}</button>`;
 }

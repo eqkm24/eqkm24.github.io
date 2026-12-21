@@ -85,7 +85,7 @@ export function alchContext() {
     powders: o.powders,
     bonusPct: toolBless('pestle', p.tools.pestle),   // 막자 강화 → 토트의 축복
     scaleIngredients: o.scaleIngredients,
-    mineralMode: o.mineralMode === 'pure' ? 'pure' : 'cheap',
+    mineralMode: 'cheap',   // 광물은 넣을 수 있는 등급 중 가장 싼 쪽으로 계산
     tier: tierFor(p.alchLv),
     lvFx: alchLvEffects(p.alchLv),
   };

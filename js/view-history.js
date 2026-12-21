@@ -11,23 +11,23 @@ import { $, esc, icon } from './ui.js';
 
 const CYCLE = 3 * 3600e3, KST = 9 * 3600e3;
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
-let grade = 'all';          // 등급 탭: 전체 · 무별 · 은별 · 금별
+let order = 'signal';       // 정렬: 신호순 · 기본순(위키 순서)
 let selected = null;
 let days = 7;
 let current = null;            // 그래프에 그린 품목 (마우스 툴팁용)
 
 export function initHistoryView() {
   $('#histSeg').addEventListener('click', e => {
-    const b = e.target.closest('[data-g]');
-    if (b) { grade = b.dataset.g; selected = null; renderHistoryView(); }
+    const b = e.target.closest('[data-order]');
+    if (b) { order = b.dataset.order; renderHistoryView(); }
   });
   $('#histRange').addEventListener('click', e => {
     const b = e.target.closest('[data-days]');
     if (b) { days = +b.dataset.days; renderHistoryView(); }
   });
   $('#histTable').addEventListener('click', e => {
-    const tr = e.target.closest('tr[data-name]');
-    if (tr) { selected = tr.dataset.name; renderHistoryView(); $('#histDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    const tr = e.target.closest('[data-key]');
+    if (tr) { selected = tr.dataset.key; renderHistoryView(); $('#histDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   });
   // 그래프 위 마우스/터치 → 가장 가까운 점 표시
   const onMove = e => {
@@ -48,14 +48,20 @@ export function initHistoryView() {
 const changeText = c => c == null ? '<span class="faint">—</span>'
   : `<span class="${c > 0 ? 'gain' : c < 0 ? 'loss' : 'muted'}">${c > 0 ? '▲' : c < 0 ? '▼' : '–'} ${Math.abs(c).toFixed(1)}%</span>`;
 
+const RANK = { sell: 3, ok: 2, wait: 1, new: 0, stale: -1 };
+
+/* 표: 비약 한 줄에 무별 · 은별 · 금별을 가로로 */
 export function renderHistoryView() {
-  $('#histSeg').innerHTML = [['all', '전체'], ...GRADE_KEYS.map(g => [g, GRADE_NAME[g]])]
-    .map(([g, l]) => `<button type="button" data-g="${g}" class="${grade === g ? 'is-on' : ''}">${l}</button>`).join('');
+  $('#histSeg').innerHTML = [['signal', '신호순'], ['wiki', '기본순']]
+    .map(([k, l]) => `<button type="button" data-order="${k}" class="${order === k ? 'is-on' : ''}">${l}</button>`).join('');
   $('#histRange').querySelectorAll('button').forEach(b => b.classList.toggle('is-on', +b.dataset.days === days));
-  const list = ELIXIRS.flatMap(e => GRADE_KEYS.filter(g => grade === 'all' || grade === g)
-    .map(g => ({ key: gkey(e.name, g), name: e.name, g, label: `${e.name}의 비약` })));
-  const rows = list.map(x => ({ ...x, s: stats('elixir', x.key) })).filter(x => x.s)
-    .sort((a, b) => (b.s.level === 'sell') - (a.s.level === 'sell') || b.s.ratio - a.s.ratio);
+
+  const rows = ELIXIRS.map((e, i) => {
+    const grades = Object.fromEntries(GRADE_KEYS.map(g => [g, stats('elixir', gkey(e.name, g))]));
+    const best = Math.max(...GRADE_KEYS.map(g => (grades[g] ? RANK[grades[g].level] ?? 0 : -2)));
+    return { e, i, grades, best, has: GRADE_KEYS.some(g => grades[g]) };
+  }).filter(x => x.has);
+  if (order === 'signal') rows.sort((a, b) => b.best - a.best || a.i - b.i);
 
   if (!rows.length) {
     $('#histTable').innerHTML = '';
@@ -65,21 +71,28 @@ export function renderHistoryView() {
     return;
   }
   $('#histEmpty').hidden = true;
-  if (!selected || !rows.some(r => r.key === selected)) selected = rows[0].key;
+  const keys = rows.flatMap(x => GRADE_KEYS.filter(g => x.grades[g]).map(g => gkey(x.e.name, g)));
+  if (!selected || !keys.includes(selected)) selected = keys[0];
 
   $('#histTable').innerHTML = `
-    <thead><tr><th>품목</th><th class="r">이번 시세</th><th class="r">지난 주기 대비</th><th class="r">24시간 최고 · 최저</th><th>최근 2일</th><th>신호</th></tr></thead>
+    <thead><tr><th>비약</th>${GRADE_KEYS.map(g => `<th class="hc-th"><span class="gchip g-${g}">${GRADE_NAME[g]}</span></th>`).join('')}</tr></thead>
     <tbody>${rows.map(x => `
-      <tr data-name="${esc(x.key)}" class="${x.key === selected ? 'is-selected' : ''}">
-        <td><div class="item-cell">${icon(x.name, 's')}<span class="name" style="font-size:var(--fs-s)">${esc(x.label)}</span> <span class="gchip g-${x.g}">${GRADE_NAME[x.g]}</span></div></td>
-        <td class="r num big">${fmtNum(x.s.cur)}</td>
-        <td class="r num">${changeText(x.s.change)}</td>
-        <td class="r num muted">${fmtNum(x.s.max)} · ${fmtNum(x.s.min)}</td>
-        <td>${sparkline(x.s.series)}</td>
-        <td><span class="sig ${LEVEL[x.s.level].cls}">${LEVEL[x.s.level].label}</span></td>
+      <tr>
+        <td class="hc-name"><div class="item-cell">${icon(x.e.name, 's')}<span class="name">${esc(x.e.name)}의 비약</span></div></td>
+        ${GRADE_KEYS.map(g => {
+          const st = x.grades[g], k = gkey(x.e.name, g);
+          if (!st) return `<td class="hc"><span class="faint">—</span></td>`;
+          return `<td class="hc">
+            <button type="button" class="hc-cell${k === selected ? ' is-selected' : ''}" data-key="${esc(k)}" aria-label="${esc(x.e.name)}의 비약 ${GRADE_NAME[g]} 그래프 보기">
+              <span class="hc-top"><b class="num">${fmtNum(st.cur)}</b>${changeText(st.change)}</span>
+              ${sparkline(st.series, 88, 22)}
+              <span class="hc-bot"><span class="sig ${LEVEL[st.level].cls}">${LEVEL[st.level].label}</span><small class="faint num">24h ${fmtNum(st.max)}</small></span>
+            </button></td>`;
+        }).join('')}
       </tr>`).join('')}</tbody>`;
 
-  renderChart(rows.find(r => r.key === selected));
+  const { name, g } = splitGkey(selected);
+  renderChart({ key: selected, name, g, label: `${name}의 비약`, s: stats('elixir', selected) });
 }
 
 /* 보기 좋은 눈금 간격 */
@@ -122,7 +135,6 @@ function renderChart(x) {
     ? data.map(v => ({ c: v.c, label: `${String(hourOf(v.c)).padStart(2, '0')}시`, day: hourOf(v.c) === 0 }))
     : data.filter(v => hourOf(v.c) === 0).map(v => ({ c: v.c, label: dayLabel(v.c), day: true }));
   const max24 = s.max;
-  void splitGkey;
   const showPts = days <= 3;
 
   box.innerHTML = `

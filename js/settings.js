@@ -5,7 +5,8 @@
 import * as store from './store.js';
 import { KEYS } from './store.js';
 import { setCompact } from './calc.js';
-import { $, esc, toast, armButton } from './ui.js';
+import { $, esc, toast, armButton, profile, patch as patchKey, clampLv, stepper, wireSteppers } from './ui.js';
+import { MAX_LV } from './data.js';
 import { syncState, onSyncState } from './sync.js';
 import { liveState, onLive } from './live.js';
 
@@ -44,6 +45,10 @@ export function initSettings() {
   onLive(() => renderSettings());
 
   const body = $('#settingsBody');
+  wireSteppers(body);
+  body.addEventListener('change', e => {
+    if (e.target.id === 'setAlchLv') patchKey(KEYS.profile, { alchLv: clampLv(e.target.value) });
+  });
   body.addEventListener('click', e => {
     const a = e.target.closest('[data-accent]');
     if (a) patch({ accent: a.dataset.accent });
@@ -99,6 +104,14 @@ function toggleRow(key, title, desc, on) {
 export function renderSettings() {
   const s = settings();
   $('#settingsBody').innerHTML = `
+    <div class="set-group">
+      <h3>내 연금술사</h3>
+      <div class="set-row">
+        <div class="set-text"><div class="set-title">숙련도</div><div class="set-desc">작업당 병 수 · 재료 손실 방지 · 해금 계산에 써요 (1~${MAX_LV})</div></div>
+        <div class="set-lv">${stepper('setAlchLv', profile().alchLv, { label: '연금술사 숙련도' })}</div>
+      </div>
+    </div>
+
     <div class="set-group">
       <h3>포인트 색</h3>
       <div class="swatches">${ACCENTS.map(a => `

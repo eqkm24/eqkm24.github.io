@@ -8,6 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="img/star.svg">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/refresh.css">
   <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
 <body>
@@ -21,6 +22,13 @@
         <div class="brand-sub">기린월드 생활 효율 도구</div>
       </div>
     </div>
+    <!-- 메뉴 -->
+    <nav class="menu" id="menu" aria-label="메뉴">
+      <a class="menu-btn" href="#home"    data-view="home">홈</a>
+      <a class="menu-btn" href="#alchemy" data-view="calc">비약 효율 계산기</a>
+      <a class="menu-btn" href="#history" data-view="history">시세 기록</a>
+      <a class="menu-btn" href="#trade"   data-view="trade">거래 계산기</a>
+    </nav>
     <div class="hud-spacer"></div>
     <a class="market-chip" id="marketChip" href="#home" title="다음 변동 시세 갱신까지">
       <span class="dot" aria-hidden="true"></span>
@@ -31,14 +39,6 @@
 </header>
 
 <div class="shell">
-  <!-- ═══════════ 메뉴 ═══════════ -->
-  <nav class="menu" id="menu" aria-label="메뉴">
-    <a class="menu-btn" href="#home"    data-view="home">홈</a>
-    <a class="menu-btn" href="#alchemy" data-view="calc">비약 효율 계산기</a>
-    <a class="menu-btn" href="#history" data-view="history">시세 기록 <span class="new-tag">NEW</span></a>
-    <a class="menu-btn" href="#trade"   data-view="trade">거래 계산기</a>
-    <a class="menu-btn" href="#prices"  data-view="prices">시세 입력</a>
-  </nav>
 
   <main>
     <!-- ═══════════ 홈 ═══════════ -->
@@ -63,19 +63,19 @@
               <a class="tile" href="#alchemy" data-ico="연"><span class="t">비약 효율 계산기</span><span class="d">무별 · 은별 · 금별마다 1병당 이윤, 마진율, 원가율</span></a>
               <a class="tile" href="#history" data-ico="기"><span class="t">시세 기록</span><span class="d">등급별 일주일 시세 그래프</span></a>
               <button class="tile tile-alarm" type="button" data-open="alarm" data-ico=""><span class="t">알람</span><span class="d">오른쪽 아래 버튼으로 언제든 열 수 있어요</span></button>
-              <a class="tile" href="#prices" data-ico="시"><span class="t">시세 입력</span><span class="d">비약 판매가 · 재료 단가 (공식 시세 자동 반영)</span></a>
+              <button class="tile" type="button" data-open="prices" data-ico="시"><span class="t">시세 입력</span><span class="d">비약 판매가 · 재료 단가 (공식 시세 자동 반영)</span></button>
             </div>
           </div>
         </article>
         </div>
         <aside class="home-aside" aria-label="판매 신호">
         <article class="win">
-          <div class="win-title"><h2>거래소 시세 검색</h2></div>
-          <div class="win-body" data-market="home"></div>
-        </article>
-        <article class="win">
           <div class="win-title"><h2>지금 팔면 좋은 비약</h2><span class="spacer"></span><a class="btn btn-sm" href="#history">기록</a></div>
           <div class="win-body" id="homeSellAlch"></div>
+        </article>
+        <article class="win">
+          <div class="win-title"><h2>거래소 시세 검색</h2></div>
+          <div class="win-body" data-market="home"></div>
         </article>
         </aside>
       </div>
@@ -87,7 +87,7 @@
         <!-- 왼쪽: 설정 -->
         <aside class="eff-side">
           <article class="win">
-            <div class="win-title"><h2>내 연금술사</h2></div>
+            <div class="win-title"><h2>계산 설정</h2></div>
             <div class="win-body">
               <div id="alchOptions"></div>
               <p class="eff-sum" id="alchSummary"></p>
@@ -134,8 +134,8 @@
       </article>
 
       <article class="win">
-        <div class="win-title"><h2>시세 기록</h2><span class="sub">줄을 누르면 위 그래프가 바뀌어요</span><span class="spacer"></span>
-          <div class="seg" id="histSeg" role="group" aria-label="등급"></div></div>
+        <div class="win-title"><h2>등급별 시세</h2><span class="sub">칸을 누르면 위 그래프가 바뀌어요</span><span class="spacer"></span>
+          <div class="seg seg-sm" id="histSeg" role="group" aria-label="정렬"></div></div>
         <div class="win-body tight">
           <div class="table-wrap"><table class="table" id="histTable"></table></div>
           <div class="empty" id="histEmpty" style="margin:16px">아직 기록이 없어요. 시세를 넣을 때마다 주기별로 쌓여요.<br>공식 시세가 반영되면 3시간마다 자동으로 한 점씩 생겨요.</div>
@@ -226,42 +226,6 @@
 
     </section>
 
-    <!-- ═══════════ 시세 입력 ═══════════ -->
-    <section class="view" data-view="prices">
-      <div class="live-band" id="liveBand"></div>
-      <div class="cat-cards" id="catCards" role="tablist" aria-label="시세 · 단가 종류"></div>
-
-      <div class="grid-side prices-grid">
-        <article class="win">
-          <div class="win-title">
-            <h2 id="catTitle">시세 · 단가 모아보기</h2>
-            <span class="spacer"></span>
-            <label class="check"><input type="checkbox" id="onlyEmpty"> 빈 칸만</label>
-          </div>
-          <div class="win-body">
-            <div class="row">
-              <input class="input grow" id="priceSearch" type="search" placeholder="이름으로 찾기 (예: 심재, 화덕)" autocomplete="off">
-            </div>
-            <div id="priceList"></div>
-          </div>
-          <div class="win-foot" id="catFoot"></div>
-        </article>
-
-        <article class="win">
-          <div class="win-title"><h2>직접 입력 · 붙여넣기</h2></div>
-          <details class="win-body paste-fold" id="pasteFold">
-            <summary>공식 시세에 없는 품목이나, 자동 반영이 멈췄을 때 디스코드 시세를 붙여넣어요</summary>
-            <p class="note">한 줄에 하나씩, <b>[이름] | 이전 → 지금</b> 또는 <b>이름 : 가격</b> 형식을 읽어요. 비약은 “화덕”, “화덕의 비약” 둘 다 돼요. 이름 앞에 <b>은별 · 고급 · 🩶</b> 또는 <b>금별 · 희귀 · 🌟</b>가 있으면 그 등급으로, 없으면 무별로 넣어요. 재료는 <b>이름 : 단가</b>로 넣어요.</p>
-            <textarea class="textarea" id="pasteArea" placeholder="🧪[화덕의 비약] | 300 → 320&#10;은별 화덕의 비약 : 410&#10;금별 담금질 : 620&#10;순수한 구리 : 12"></textarea>
-            <div class="row">
-              <button class="btn btn-gold" id="pasteApply" type="button">시세 반영</button>
-              <button class="btn btn-ghost" id="pasteClear" type="button">지우기</button>
-            </div>
-            <div id="pasteResult"></div>
-          </details>
-        </article>
-      </div>
-    </section>
   </main>
 
   <footer class="foot">
@@ -275,6 +239,9 @@
   <button class="dock-btn" type="button" data-open="alarm" aria-label="알람 열기" aria-expanded="false" aria-controls="popAlarm">
     <span class="ico-alarm dock-ico" aria-hidden="true"></span>
     <span class="dock-badge num" id="dockBadge" hidden>0</span>
+  </button>
+  <button class="dock-btn" type="button" data-open="prices" aria-label="시세 입력 열기" aria-expanded="false" aria-controls="popPrices">
+    <span class="dock-ico dock-ico-txt" aria-hidden="true">₩</span>
   </button>
   <button class="dock-btn" type="button" data-open="settings" aria-label="설정 열기" aria-expanded="false" aria-controls="popSettings">
     <span class="dock-ico" aria-hidden="true">⚙</span>
@@ -352,6 +319,35 @@
 </section>
 
 
+
+<section class="pop pop-prices" id="popPrices" data-pop="prices" role="dialog" aria-label="시세 입력" hidden>
+  <header class="pop-head" title="잡고 끌어서 옮길 수 있어요 · 두 번 누르면 제자리로">
+    <span class="pop-grip" aria-hidden="true"></span>
+    <h2>시세 입력</h2>
+    <div class="seg" id="catCards" role="tablist" aria-label="시세 · 단가 종류"></div>
+    <span class="spacer"></span>
+    <button class="pop-x" type="button" data-close aria-label="닫기">✕</button>
+  </header>
+  <div class="pop-body">
+    <div class="live-band" id="liveBand"></div>
+    <div class="pp-tools">
+      <input class="input grow" id="priceSearch" type="search" placeholder="이름으로 찾기 (예: 심재, 화덕)" autocomplete="off" aria-label="이름으로 찾기">
+      <label class="check"><input type="checkbox" id="onlyEmpty"> 빈 칸만</label>
+    </div>
+    <div id="priceList"></div>
+    <details class="paste-fold" id="pasteFold">
+      <summary>직접 붙여넣기 · 공식 시세에 없는 품목이나 자동 반영이 멈췄을 때</summary>
+      <p class="note">한 줄에 하나씩, <b>[이름] | 이전 → 지금</b> 또는 <b>이름 : 가격</b> 형식을 읽어요. 이름 앞에 <b>은별 · 고급 · 🩶</b> 또는 <b>금별 · 희귀 · 🌟</b>가 있으면 그 등급으로, 없으면 무별로 넣어요.</p>
+      <textarea class="textarea" id="pasteArea" placeholder="🧪[화덕의 비약] | 68 → 72&#10;은별 화덕의 비약 : 76&#10;금별 담금질 : 180&#10;순수한 구리 : 8"></textarea>
+      <div class="row">
+        <button class="btn btn-gold" id="pasteApply" type="button">시세 반영</button>
+        <button class="btn btn-ghost" id="pasteClear" type="button">지우기</button>
+      </div>
+      <div id="pasteResult"></div>
+    </details>
+  </div>
+  <footer class="pop-foot" id="catFoot"></footer>
+</section>
 
 <section class="pop" id="popSettings" data-pop="settings" role="dialog" aria-label="설정" hidden>
   <header class="pop-head" title="잡고 끌어서 옮길 수 있어요 · 두 번 누르면 제자리로">

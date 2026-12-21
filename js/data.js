@@ -93,24 +93,56 @@ export const ALCH_LV_CURVE = [
 ];
 
 /* vals: [일반, 고급, 희귀] · unit: 수치 뒤에 붙는 단위 */
+/* 비약 16종 중 상점에서 사 주는 15종 (활력의 비약은 유저 거래용이라 뺌) · 위키 2026.12.21 확인
+   wood:  [심재, 개수]            — 희귀 심재만 들어감
+   min:   { m: 광물, pure, alch, hard } — 순수한 1 = 연금된 3 = 강화된 6. hard 가 없으면 강화된은 못 넣음,
+          alch 도 없으면 순수한만 (pureOnly)
+   extra: 바닐라 재료 · rareSure: 광물 칸을 모두 순수한으로 채우면 희귀 확정
+   job:   효과가 붙는 직업 (common = 직업 상관없는 마나 비약) */
 export const ELIXIRS = [
-  { name: '이슬',     lv: 0,  vanilla: true, effect: '마나 회복',          vals: [5, 7.5, 10],     unit: '',   ings: [['수박 조각', 12]] },
-  { name: '산들바람', lv: 0,  vanilla: true, effect: '마나 회복 속도',     vals: [5, 7.5, 10],     unit: '%',  ings: [['설탕', 12]] },
-  { name: '풍요',     lv: 1,  effect: '가이아의 축복 확률', vals: [4.5, 6.75, 9],   unit: '%p', ings: [['자작나무 심재', 1], ['강화된 구리 이상', 1], ['수박 조각', 8]] },
-  { name: '물결',     lv: 1,  effect: '기척 · 입질 단축',   vals: [10, 15, 20],     unit: '%',  ings: [['가문비나무 심재', 1], ['강화된 청금석 이상', 1], ['말린 켈프', 8]] },
-  { name: '숲',       lv: 1,  effect: '고다마의 축복 확률', vals: [4.5, 6.75, 9],   unit: '%p', ings: [['참나무 심재', 1], ['강화된 레드스톤 이상', 1], ['뼛가루', 8]] },
-  { name: '화덕',     lv: 1,  effect: '요리 시간 감소',     vals: [7.5, 11, 15],    unit: '%',  ings: [['자작나무 심재', 1], ['강화된 석탄 이상', 1], ['설탕', 8]] },
-  { name: '흐름',     lv: 10, effect: '마나 회복 속도',     vals: [150, 225, 300],  unit: '%',  ings: [['정글나무 심재', 3], ['순수한 다이아몬드', 1], ['발광 열매', 8]] },
-  { name: '파도',     lv: 10, effect: '트리톤의 축복 확률', vals: [7.5, 11, 15],    unit: '%p', ings: [['아카시아나무 심재', 3], ['순수한 청금석', 1], ['말린 켈프', 16]] },
-  { name: '나이테',   lv: 10, effect: '희귀 심재 확률',     vals: [6, 9, 12],       unit: '%p', ings: [['짙은 참나무 심재', 3], ['순수한 구리', 1], ['뼛가루', 6]] },
-  { name: '볼칸',     lv: 10, effect: '볼칸의 축복 확률',   vals: [9, 13.5, 18],    unit: '%p', ings: [['짙은 참나무 심재', 3], ['순수한 레드스톤', 1], ['발광 열매', 4]] },
-  { name: '담금질',   lv: 10, effect: '순수한 광물 확률',   vals: [4.4, 6.7, 8.9],  unit: '%p', ings: [['아카시아나무 심재', 3], ['순수한 석탄', 1], ['코코아 콩', 12]] },
-  { name: '미식',     lv: 10, effect: '요리 재료 손실 방지', vals: [5, 7.5, 10],    unit: '%p', ings: [['정글나무 심재', 3], ['순수한 석탄', 1], ['코코아 콩', 8]] },
-  { name: '결실',     lv: 20, effect: '희귀 작물 확률',     vals: [6, 9, 12],       unit: '%p', ings: [['벚나무 심재', 3], ['순수한 구리', 1], ['뼛가루', 2]] },
-  { name: '제련',     lv: 20, effect: '추가 채굴 확률',     vals: [12, 18, 24],     unit: '%p', ings: [['맹그로브나무 심재', 3], ['순수한 레드스톤', 1], ['발광 열매', 6]] },
-  { name: '지혜',     lv: 20, effect: '숙련도 경험치',      vals: [5, 7.5, 10],     unit: '%',  ings: [['창백한 참나무 심재', 3], ['순수한 다이아몬드', 1], ['설탕', 16]] },
-  { name: '토트',     lv: 20, effect: '희귀 비약 확률',     vals: [9, 13.5, 18],    unit: '%p', ings: [['맹그로브나무 심재', 3], ['순수한 석탄', 1], ['꿀이 든 병', 1]] },
+  { name: '이슬',     lv: 0,  vanilla: true, job: 'common', effect: '마나 회복',       vals: [5, 7.5, 10],         unit: '',   extra: [['수박 조각', 12]] },
+  { name: '산들바람', lv: 0,  vanilla: true, job: 'common', effect: '마나 회복 속도',  vals: [5, 7.5, 10],         unit: '%',  extra: [['설탕', 12]] },
+  { name: '풍요',   lv: 1,  job: 'farmer',  effect: '가이아의 축복 확률',  vals: [9, 13.5, 18],        unit: '%p', wood: ['자작나무 심재', 1],     min: { m: '구리', pure: 4, alch: 12, hard: 24 },  extra: [['수박 조각', 8]] },
+  { name: '물결',   lv: 1,  job: 'fisher',  effect: '기척 · 입질 단축',    vals: [5.75, 8.25, 11.25],  unit: '%',  wood: ['가문비나무 심재', 1],   min: { m: '청금석', pure: 2, alch: 6, hard: 12 }, extra: [['말린 켈프', 8]], rareSure: true },
+  { name: '숲',     lv: 1,  job: 'carpenter', effect: '고다마의 축복 확률', vals: [5.25, 7.5, 10.25],   unit: '%p', wood: ['참나무 심재', 1],       min: { m: '레드스톤', pure: 2, alch: 6, hard: 12 }, extra: [['뼛가루', 8]], rareSure: true },
+  { name: '화덕',   lv: 1,  job: 'cook',    effect: '요리 시간 감소',      vals: [2.75, 4, 5.5],       unit: '%',  wood: ['자작나무 심재', 1],     min: { m: '석탄', pure: 2, alch: 6, hard: 12 },   extra: [['설탕', 8]] },
+  { name: '흐름',   lv: 10, job: 'common',  effect: '마나 회복 속도',      vals: [150, 225, 300],      unit: '%',  wood: ['정글나무 심재', 5],     min: { m: '다이아몬드', pure: 2, alch: 6 },      extra: [['발광 열매', 8]], rareSure: true },
+  { name: '파도',   lv: 10, job: 'fisher',  effect: '트리톤의 축복 확률',  vals: [10, 14.75, 20],      unit: '%p', wood: ['정글나무 심재', 5],     min: { m: '청금석', pure: 1, alch: 3 },          extra: [['말린 켈프', 16]], rareSure: true },
+  { name: '나이테', lv: 10, job: 'carpenter', effect: '희귀 심재 확률',    vals: [5.25, 8, 10.5],      unit: '%p', wood: ['짙은 참나무 심재', 5],  min: { m: '구리', pure: 3, alch: 9 },            extra: [['뼛가루', 6]], rareSure: true },
+  { name: '볼칸',   lv: 10, job: 'miner',   effect: '볼칸의 축복 확률',    vals: [13.5, 20.5, 27],     unit: '%p', wood: ['짙은 참나무 심재', 5],  min: { m: '레드스톤', pure: 2 },                 extra: [['발광 열매', 4]] },
+  { name: '담금질', lv: 10, job: 'miner',   effect: '순수한 광물 확률',    vals: [25, 37.5, 50],       unit: '%p', wood: ['짙은 참나무 심재', 5],  min: { m: '석탄', pure: 1, alch: 3 },            extra: [['코코아 콩', 12]], rareSure: true },
+  { name: '미식',   lv: 10, job: 'cook',    effect: '요리 재료 손실 방지', vals: [8, 12, 16],          unit: '%p', wood: ['정글나무 심재', 5],     min: { m: '석탄', pure: 1, alch: 3 },            extra: [['코코아 콩', 8]], rareSure: true },
+  { name: '결실',   lv: 20, job: 'farmer',  effect: '희귀 작물 확률',      vals: [4, 6, 8],            unit: '%p', wood: ['벚나무 심재', 5],       min: { m: '구리', pure: 3, alch: 9 },            extra: [['뼛가루', 2]], rareSure: true },
+  { name: '제련',   lv: 20, job: 'miner',   effect: '추가 채굴 확률',      vals: [8.25, 12.25, 16.25], unit: '%p', wood: ['벚나무 심재', 5],       min: { m: '레드스톤', pure: 2 },                 extra: [['발광 열매', 6]] },
+  { name: '토트',   lv: 20, job: 'alchemist', effect: '희귀 비약 확률',    vals: [22.75, 34.25, 45.5], unit: '%p', wood: ['창백한 참나무 심재', 5], min: { m: '석탄', pure: 1, alch: 3 },            extra: [['꿀이 든 병', 1]], rareSure: true },
 ];
+
+/* 직업 · 광물 묶음 (비약 효율 계산기 '묶어 보기') */
+export const ELIXIR_JOBS = [
+  ['farmer', '농부', '🌾'], ['fisher', '어부', '🎣'], ['miner', '광부', '⛏️'], ['carpenter', '목수', '🪓'],
+  ['cook', '요리사', '🍳'], ['alchemist', '연금술사', '⚗️'], ['common', '공통 · 마나', '💧'],
+];
+export const MINERALS = ['석탄', '구리', '레드스톤', '청금석', '다이아몬드'];
+export const MIN_GRADE = [['hard', '강화된', 6], ['alch', '연금된', 3], ['pure', '순수한', 1]];   // 순수 1개 = n개
+
+/* 상점 기본 값 (위키 '상점 창' 2026.12.21) — 재료 단가를 따로 안 넣으면 이 값을 씁니다.
+   심재는 희귀(13), 광물은 등급별 광부 상점 판매 값. 고정 가격이라 변동 시세가 없습니다. */
+export const ING_DEFAULT = {
+  '참나무 심재': 13, '자작나무 심재': 13, '가문비나무 심재': 13, '정글나무 심재': 13,
+  '짙은 참나무 심재': 13, '벚나무 심재': 13, '창백한 참나무 심재': 13,
+  '강화된 석탄': 2, '연금된 석탄': 3, '순수한 석탄': 11,
+  '강화된 다이아몬드': 7, '연금된 다이아몬드': 13, '순수한 다이아몬드': 54,
+  '강화된 레드스톤': 3, '연금된 레드스톤': 5, '순수한 레드스톤': 21,
+  '강화된 구리': 1, '연금된 구리': 2, '순수한 구리': 8,
+  '강화된 청금석': 4, '연금된 청금석': 7, '순수한 청금석': 29,
+};
+/* 연금술사 상점 판매 기준가 [일반, 고급, 희귀] — 공식 시세가 안 들어올 때 기준가로 씀 */
+export const ELIXIR_BASE = {
+  '이슬': [22, 24, 29], '산들바람': [38, 42, 49], '풍요': [69, 76, 88], '물결': [132, 144, 167],
+  '숲': [99, 109, 126], '화덕': [68, 73, 84], '흐름': [254, 277, 325], '파도': [163, 176, 203],
+  '나이테': [138, 150, 177], '볼칸': [157, 172, 202], '담금질': [145, 157, 179], '미식': [135, 147, 170],
+  '결실': [141, 155, 182], '제련': [166, 181, 213], '토트': [123, 136, 160],
+};
 
 export const ELIXIR_GRADES = ['일반', '고급', '희귀'];
 
@@ -174,6 +206,14 @@ export const ICONS = {
   '강화된 석탄 이상': 'gf_mineral_hardened_coal.png', '순수한 다이아몬드': 'gf_mineral_pure_diamond.png',
   '순수한 청금석': 'gf_mineral_pure_lapis.png', '순수한 구리': 'gf_mineral_pure_copper.png',
   '순수한 레드스톤': 'gf_mineral_pure_redstone.png', '순수한 석탄': 'gf_mineral_pure_coal.png',
+  '강화된 다이아몬드': 'gf_mineral_hardened_diamond.png', '강화된 구리': 'gf_mineral_hardened_copper.png',
+  '강화된 청금석': 'gf_mineral_hardened_lapis.png', '강화된 레드스톤': 'gf_mineral_hardened_redstone.png',
+  '강화된 석탄': 'gf_mineral_hardened_coal.png',
+  '연금된 다이아몬드': 'gf_mineral_hardened_diamond.png', '연금된 구리': 'gf_mineral_hardened_copper.png',
+  '연금된 청금석': 'gf_mineral_hardened_lapis.png', '연금된 레드스톤': 'gf_mineral_hardened_redstone.png',
+  '연금된 석탄': 'gf_mineral_hardened_coal.png',
+  '다이아몬드': 'gf_mineral_pure_diamond.png', '구리': 'gf_mineral_pure_copper.png', '청금석': 'gf_mineral_pure_lapis.png',
+  '레드스톤': 'gf_mineral_pure_redstone.png', '석탄': 'gf_mineral_pure_coal.png',
 };
 
 /* ── 캐릭터 스펙: 직업 · 도구 강화 (위키 '도구별 강화 효과') ──
@@ -199,7 +239,7 @@ export const TOOLS = {
   axe:     { name: '도끼',   bless: '고다마의 축복', points: { 1: 4.7, 5: 12.1, 10: 18.4, 15: 23.4, 20: 40 } },
 };
 
-/* ── 비약 등급 · 변동 시세 범위 (위키 '상점 창' · 2026.11.23 확인) ──
+/* ── 비약 등급 · 변동 시세 범위 (위키 '상점 창' · 2026.12.21 확인) ──
    같은 비약도 무별(일반) · 은별(고급) · 금별(희귀) 값이 따로 움직입니다.
    시세는 기준가의 -20% ~ +10% 안에서만 바뀝니다. */
 export const GRADE_KEYS = ['common', 'uncommon', 'rare'];

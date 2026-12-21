@@ -6,7 +6,8 @@
    ========================================================================== */
 import { ELIXIRS, GRADE_KEYS, GRADE_NAME, gkey } from './data.js';
 import * as store from './store.js';
-import { elixirIngredients, fmtNum } from './calc.js';
+import { elixirIngredientNames, fmtNum } from './calc.js';
+import { ING_DEFAULT } from './data.js';
 import { $, esc, elixirPrices, ingPricesRaw, toast } from './ui.js';
 
 const SAVE = 'trade';    // KEYS 에 넣지 않음 → 입력할 때마다 화면 전체를 다시 그리지 않음
@@ -22,9 +23,9 @@ function catalog() {
   ELIXIRS.forEach(e => GRADE_KEYS.forEach(g => list.push({
     label: g === 'common' ? `${e.name}의 비약` : `${e.name}의 비약 (${GRADE_NAME[g]})`, price: ep[gkey(e.name, g)]?.price || 0, kind: `비약 ${GRADE_NAME[g]}` })));
   const seen = new Set();
-  ELIXIRS.flatMap(elixirIngredients).forEach(i => {
+  ELIXIRS.flatMap(e => elixirIngredientNames(e).map(name => ({ name }))).forEach(i => {
     if (seen.has(i.name)) return; seen.add(i.name);
-    list.push({ label: i.name, price: num(ip[i.name]), kind: '재료' });
+    list.push({ label: i.name, price: num(ip[i.name] ?? ING_DEFAULT[i.name]), kind: '재료' });
   });
   return list;
 }

@@ -3,11 +3,11 @@
    카테고리: 비약 판매가 (무별 · 은별 · 금별) · 연금 재료
    비약 판매가는 '화덕' · '화덕|uncommon' · '화덕|rare' 키로 따로 저장합니다.
    ========================================================================== */
-import { ELIXIRS, GRADE_KEYS, GRADE_NAME, GRADE_SUB, gkey } from './data.js';
+import { ELIXIRS, GRADE_KEYS, GRADE_NAME, GRADE_SUB, gkey, ING_DEFAULT, MINERALS } from './data.js';
 import { liveState, liveGrades, refreshLive, LIVE_URL } from './live.js';
 import * as store from './store.js';
 import { KEYS } from './store.js';
-import { parsePriceText, fmtNum, elixirIngredients } from './calc.js';
+import { parsePriceText, fmtNum, elixirIngredientNames } from './calc.js';
 import {
   $, esc, icon, toast, elixirPrices, setProductPrice, setIngPrice, freshness, freshChip, armButton,
   ingPricesRaw, selfSupply, toggleSelf,
@@ -23,8 +23,11 @@ function collect(list, getIngs, groupOf) {
   }));
   return [...map.values()];
 }
-const ALCH_ING = collect(ELIXIRS, elixirIngredients,
-  i => i.name.includes('심재') ? '심재' : /강화된|순수한/.test(i.name) ? '광물' : '기타 재료');
+const minOf = n => MINERALS.find(m => n.endsWith(' ' + m));
+const ALCH_ING = collect(ELIXIRS, e => elixirIngredientNames(e).map(name => ({ name })),
+  i => i.name.includes('심재') ? '심재' : minOf(i.name) || '바닐라 재료')
+  .sort((a, b) => ['강화된', '연금된', '순수한'].findIndex(p => a.name.startsWith(p)) - ['강화된', '연금된', '순수한'].findIndex(p => b.name.startsWith(p)));
+const hasIng = (x, ip, self) => ip[x.name] > 0 || self[x.name] || ING_DEFAULT[x.name] > 0;
 
 const NAMES = [
   ...ELIXIRS.map(e => ({ key: e.name, type: 'elixir', label: `${e.name}의 비약` })),
@@ -33,7 +36,7 @@ const NAMES = [
 
 const CATS = [
   { id: 'elixir',  name: '비약 판매가', sub: `${ELIXIRS.length}가지 × 무별 · 은별 · 금별` },
-  { id: 'alchIng', name: '연금 재료',   sub: '심재 · 광물 · 기타' },
+  { id: 'alchIng', name: '연금 재료',   sub: '심재 · 광물 · 바닐라' },
 ];
 
 let cat = 'elixir';
@@ -108,7 +111,7 @@ function summary() {
   const vals = ELIXIRS.flatMap(e => GRADE_KEYS.map(g => ep[gkey(e.name, g)])).filter(Boolean);
   return {
     elixir: { done: vals.length, total: ELIXIRS.length * GRADE_KEYS.length, fresh: vals.filter(v => freshness(v) === 'fresh').length },
-    alchIng: { done: ALCH_ING.filter(x => ip[x.name] > 0 || self[x.name]).length, total: ALCH_ING.length, self: ALCH_ING.filter(x => self[x.name]).length },
+    alchIng: { done: ALCH_ING.filter(x => hasIng(x, ip, self)).length, total: ALCH_ING.length, self: ALCH_ING.filter(x => self[x.name]).length },
   };
 }
 
@@ -134,16 +137,11 @@ export function renderPrices() {
   $('#catCards').innerHTML = CATS.map(c => {
     const s = sm[c.id];
     const pct = Math.round(s.done / s.total * 100);
-    const extra = 'fresh' in s
-      ? (s.done ? `<span class="chip ${s.fresh === s.done ? 'fresh' : 'stale'}">이번 시세 ${s.fresh}</span>` : '')
-      : (s.self ? `<span class="chip">직접 ${s.self}</span>` : '');
     return `
-      <button class="cat-card${cat === c.id ? ' is-on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-cat="${c.id}">
+      <button class="cat-card${cat === c.id ? ' is-on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-cat="${c.id}" title="${c.sub}">
         <span class="cc-name">${c.name}</span>
-        <span class="cc-sub">${c.sub}</span>
-        <span class="cc-count num"><b>${s.done}</b>/${s.total}</span>
-        <span class="cc-bar"><i style="width:${pct}%"></i></span>
-        <span class="cc-extra">${extra}</span>
+        <span class="cc-count num">${s.done}/${s.total}</span>
+        <span class="cc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
       </button>`;
   }).join('');
   renderList();
@@ -188,17 +186,17 @@ function renderList() {
   } else {
     const list = ALCH_ING;
     const ip = ingPricesRaw(), self = selfSupply();
-    const order = ['심재', '광물', '기타 재료'];
+    const order = ['심재', ...MINERALS, '바닐라 재료'];
     html = order.map(g => {
       const items = list.filter(x => x.group === g);
-      const rows = items.filter(x => match(x.name) && (!onlyEmpty || !(ip[x.name] > 0 || self[x.name])));
+      const rows = items.filter(x => match(x.name) && (!onlyEmpty || !hasIng(x, ip, self)));
       if (!rows.length) return '';
-      return `<div class="pl-group"><h3>${g} <span class="chip">${items.filter(x => ip[x.name] > 0 || self[x.name]).length}/${items.length}</span></h3>
+      return `<div class="pl-group"><h3>${MINERALS.includes(g) ? `${g} <small class="faint">순수 1 = 연금 3 = 강화 6</small>` : g} <span class="chip">${items.filter(x => hasIng(x, ip, self)).length}/${items.length}</span></h3>
         ${rows.map(x => `
           <div class="pl-row${self[x.name] ? ' is-self' : ''}">
             <span class="pr-name">${icon(x.name, 's')}<span class="pl-label">${esc(x.name)}<small title="${esc(x.uses.join(', '))}">${esc(x.uses.slice(0, 2).join(', '))}${x.uses.length > 2 ? ` 외 ${x.uses.length - 2}` : ''}</small></span></span>
             <button class="self-tog${self[x.name] ? ' is-on' : ''}" type="button" data-self="${esc(x.name)}" aria-pressed="${!!self[x.name]}" title="직접 캐거나 기른 재료는 0원으로 계산">직접</button>
-            <input class="input num" data-ing="${esc(x.name)}" type="number" min="0" step="any" placeholder="0" value="${ip[x.name] ?? ''}" aria-label="${esc(x.name)} 단가"${self[x.name] ? ' disabled' : ''}>
+            <input class="input num" data-ing="${esc(x.name)}" type="number" min="0" step="any" placeholder="${ING_DEFAULT[x.name] ? `상점 ${ING_DEFAULT[x.name]}` : '0'}" value="${ip[x.name] ?? ''}" title="${ING_DEFAULT[x.name] ? `비워 두면 상점 판매 값 ${ING_DEFAULT[x.name]}쿠키로 계산` : ''}" aria-label="${esc(x.name)} 단가"${self[x.name] ? ' disabled' : ''}>
           </div>`).join('')}</div>`;
     }).join('');
   }
@@ -211,7 +209,7 @@ function renderList() {
   const label = isProd ? '판매가 전부 지우기' : '이 재료 단가 전부 지우기';
   $('#catFoot').innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
-      <span>${isProd ? '칸 아래 숫자는 이번 주기 변동 범위(기준가 -20% ~ +10%)예요. 지난 주기에 넣은 값은 <b>지난 시세</b>로 표시되고, 판매가는 다 같이 공유돼요.' : '재료 단가는 다 같이 공유되고, <b>직접</b> 표시는 내 브라우저에만 저장돼요.'}</span>
+      <span>${isProd ? '칸 아래 숫자는 이번 주기 변동 범위(기준가 -20% ~ +10%)예요. 지난 주기에 넣은 값은 <b>지난 시세</b>로 표시되고, 판매가는 다 같이 공유돼요.' : '심재 · 광물은 비워 두면 위키 상점 판매 값(심재는 희귀 13쿠키)으로 계산해요. 재료 단가는 다 같이 공유되고, <b>직접</b> 표시는 내 브라우저에만 저장돼요.'}</span>
       <button class="btn btn-ghost btn-sm" id="clearCat" type="button" data-label="${label}">${label}</button>
     </div>`;
 }

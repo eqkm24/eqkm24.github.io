@@ -12,7 +12,7 @@
 import * as store from './store.js';
 import { KEYS } from './store.js';
 import { RECIPES, ELIXIRS, GRADE_KEYS, gkey } from './data.js';
-import { cycleInfo, recipeIngredients, elixirIngredients } from './calc.js';
+import { cycleInfo, recipeIngredients, elixirIngredientNames } from './calc.js';
 
 export const LIVE_URL = 'https://giraffemc.com/prices.json';
 /* 연금술사 상점만 받아 트래픽을 줄임 (비면 전체로 다시 시도) */
@@ -26,7 +26,7 @@ const ALIAS = { '아카시아 심재': '아카시아나무 심재', '가문비 �
 const norm = s => String(s || '').replace(/\s+/g, '');
 const COOK = new Map(RECIPES.map(r => [norm(r.name), r.name]));
 const ELIX = new Map(ELIXIRS.map(e => [norm(e.name), e.name]));
-const ING = new Map([...RECIPES.flatMap(recipeIngredients), ...ELIXIRS.flatMap(elixirIngredients)].map(i => [norm(i.name), i.name]));
+const ING = new Map([...RECIPES.flatMap(recipeIngredients), ...ELIXIRS.flatMap(e => elixirIngredientNames(e).map(name => ({ name })))].map(i => [norm(i.name), i.name]));
 
 /* 상태 */
 let state = { status: 'idle', at: 0, nextChangeAt: 0, counts: { cook: 0, elixir: 0, ing: 0 }, unmatched: [], error: '' };

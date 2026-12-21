@@ -4,7 +4,7 @@
 import * as store from './store.js';
 import { KEYS, DEFAULTS } from './store.js';
 import { cycleInfo, stationsFor, tierFor, elixirValue, queueFor, alchLvEffects, toolBless } from './calc.js';
-import { MAX_LV, ICONS, ICON_BASE, TOOLS, TOOL_MAX } from './data.js';
+import { MAX_LV, ICONS, ICON_BASE, TOOLS, TOOL_MAX, ING_DEFAULT } from './data.js';
 
 export const $  = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -85,6 +85,7 @@ export function alchContext() {
     powders: o.powders,
     bonusPct: toolBless('pestle', p.tools.pestle),   // 막자 강화 → 토트의 축복
     scaleIngredients: o.scaleIngredients,
+    mineralMode: o.mineralMode === 'pure' ? 'pure' : 'cheap',
     tier: tierFor(p.alchLv),
     lvFx: alchLvEffects(p.alchLv),
   };
@@ -93,9 +94,9 @@ export function alchContext() {
 /* ── 시세 ── */
 export const ingPricesRaw = () => store.get(KEYS.ingPrices, {});
 export const selfSupply   = () => store.get(KEYS.selfSupply, {});
-/* 계산용: 직접 수급으로 표시한 재료는 0원 */
+/* 계산용: 상점 기본 값 위에 내가 넣은 단가, 직접 수급으로 표시한 재료는 0원 */
 export const ingPrices    = () => {
-  const m = { ...ingPricesRaw() };
+  const m = { ...ING_DEFAULT, ...ingPricesRaw() };
   Object.keys(selfSupply()).forEach(k => { m[k] = 0; });
   return m;
 };

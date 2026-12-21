@@ -8,8 +8,8 @@
    ========================================================================== */
 import * as store from './store.js';
 import { KEYS } from './store.js';
-import { ELIXIRS, GRADE_KEYS, GRADE_NAME, gkey } from './data.js';
-import { elixirIngredients, fmtNum } from './calc.js';
+import { ELIXIRS, GRADE_KEYS, GRADE_NAME, gkey, ING_DEFAULT } from './data.js';
+import { elixirIngredientNames, fmtNum } from './calc.js';
 import { $$, esc, toast, icon } from './ui.js';
 
 export const MARKET_PAGE = 'https://giraffemc.com/market-prices';
@@ -18,7 +18,7 @@ export const MARKET_URL = null;
 const FEE = 3;   // 거래소 수수료 % (VIP 2 · MVP 1)
 
 const norm = s => String(s || '').replace(/\s+/g, '').replace(/의비약$/, '');
-const ING_NAMES = [...new Set(ELIXIRS.flatMap(elixirIngredients).map(i => i.name))];
+const ING_NAMES = [...new Set(ELIXIRS.flatMap(elixirIngredientNames))];
 const CATALOG = [...ELIXIRS.map(e => `${e.name}의 비약`), ...ING_NAMES];
 
 let remote = null, remoteAt = 0;
@@ -46,7 +46,7 @@ function localRefs(q) {
       ? g.map(x => `<span class="gchip g-${x.k}">${GRADE_NAME[x.k]}</span> <b class="num">${fmtNum(x.p)}</b>`).join(' ')
       : '<span class="faint">상점 시세 없음</span>' });
   }
-  const ip = store.get(KEYS.ingPrices, {});
+  const ip = { ...ING_DEFAULT, ...store.get(KEYS.ingPrices, {}) };
   for (const name of ING_NAMES) {
     if (!norm(name).includes(n)) continue;
     out.push({ name, ico: name, html: ip[name] ? `단가 <b class="num">${fmtNum(ip[name])}</b>` : '<span class="faint">단가 없음</span>' });

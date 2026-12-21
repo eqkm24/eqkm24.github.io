@@ -104,11 +104,33 @@ export function alchLvEffects(lv) {
   return { timeCut: prevTime, lossGuard: prevLoss };
 }
 
-export function elixirIngredients(elixir) {
+/* 광물 칸: 순수한 1 = 연금된 3 = 강화된 6.
+   mode 'pure'  → 순수한만 (희귀 확정 비약은 전부 금별)
+   mode 'cheap' → 넣을 수 있는 등급 중 가장 싼 쪽 (prices 없으면 순수한) */
+export function mineralLine(elixir, mode = 'cheap', prices = null) {
+  const m = elixir.min;
+  if (!m) return null;
+  const opts = [['pure', '순수한'], ['alch', '연금된'], ['hard', '강화된']].filter(([k]) => m[k]);
+  let pick = opts[0];
+  if (mode !== 'pure' && prices) {
+    const cost = ([k, pre]) => num(prices[`${pre} ${m.m}`]) * m[k];
+    pick = opts.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  }
+  return { name: `${pick[1]} ${m.m}`, qty: m[pick[0]], mineral: m.m, grade: pick[0] };
+}
+export function elixirIngredients(elixir, mode = 'cheap', prices = null) {
   return [
-    ...elixir.ings.map(([name, qty]) => ({ name, qty })),
+    ...(elixir.wood ? [{ name: elixir.wood[0], qty: elixir.wood[1] }] : []),
+    ...(elixir.min ? [mineralLine(elixir, mode, prices)] : []),
+    ...(elixir.extra || []).map(([name, qty]) => ({ name, qty })),
     { name: '물병', qty: ALCH_RULES.waterBottle },
   ];
+}
+/* 재료로 들어갈 수 있는 모든 이름 (시세 입력 · 검색 목록용) */
+export function elixirIngredientNames(elixir) {
+  const m = elixir.min;
+  const mins = m ? [['hard', '강화된'], ['alch', '연금된'], ['pure', '순수한']].filter(([k]) => m[k]).map(([, p]) => `${p} ${m.m}`) : [];
+  return [...(elixir.wood ? [elixir.wood[0]] : []), ...mins, ...(elixir.extra || []).map(([n]) => n), '물병'];
 }
 
 /** opts: { lv, stations, powders, bonusPct, scaleIngredients } */
@@ -120,7 +142,8 @@ export function elixirEfficiency(elixir, price, ingPrices, opts) {
   const cycle = base * (1 - timeCut / 100) * (1 - powderCut);
 
   const made = tier.perTask * (1 + num(opts.bonusPct) / 100);
-  const perSet = setCost(elixirIngredients(elixir), ingPrices);
+  const ings = elixirIngredients(elixir, opts.mineralMode, ingPrices);
+  const perSet = setCost(ings, ingPrices);
   const sets = opts.scaleIngredients ? tier.perTask : 1;
   const cost = perSet * sets * (1 - lossGuard / 100);
 
@@ -130,7 +153,8 @@ export function elixirEfficiency(elixir, price, ingPrices, opts) {
   const exp = elixir.vanilla ? ALCH_EXP.vanilla : ALCH_EXP.normal;
 
   return {
-    tier: tier.tier, perTask: tier.perTask, cycle, timeCut, lossGuard, made, perSet, cost, revenue, profit,
+    tier: tier.tier, perTask: tier.perTask, cycle, timeCut, lossGuard, made, ings, perSet, cost, revenue, profit,
+    rareSure: !!elixir.rareSure && opts.mineralMode === 'pure',
     perUnit: profit / tier.perTask,
     hourly: profit * perHourTasks,
     expHourly: exp * made * perHourTasks,

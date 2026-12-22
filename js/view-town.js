@@ -1,26 +1,21 @@
 /* ==========================================================================
    view-town.js — 마을 (비밀번호로 입장)
-   탭: 마을원 · 마을 공지 · 세금 · 땅
+   탭: 마을원 · 세금 · 땅 (마을 공지는 나중에)
    · 비밀번호는 SHA-256 값만 코드에 둡니다. 다만 화면 쪽 잠금이라 '가벼운 잠금'일 뿐,
      코드를 뜯어보면 우회할 수 있고 세금 시트 자체도 공개 시트입니다. 진짜 비공개가
      필요하면 시트를 비공개로 돌리고 Apps Script · Cloudflare Worker 를 거쳐야 합니다.
    · 마을원은 세금 시트의 '이름' 줄에서, 세금은 view-tax.js 가 그립니다.
-   · 공지는 NOTICE_URL(디스코드 포럼 글을 JSON 으로 내주는 주소)이 생기면 바로 붙습니다.
    ========================================================================== */
 import * as store from './store.js';
 import { fmtNum } from './calc.js';
 import { $, $$, esc, toast } from './ui.js';
-import { renderTax, taxData, onTax } from './view-tax.js';
+import { renderTax, taxData, onTax, taxError, refreshTax } from './view-tax.js';
 
 /* '0207' 의 SHA-256 */
 const PIN_HASH = '2e3c969e2e9b367ade00279743f88ea0e32f283152223e3d9aaf1c14669d7cbe';
 const UNLOCK_KEY = 'townUnlock';      // 이 기기에서 기억 (localStorage)
 let unlocked = false;
 let tab = 'members';
-
-/* 디스코드 포럼 공지 → JSON 주소 (Cloudflare Worker 등). 생기면 여기에.
-   기대하는 모양: [{ title, author, createdAt, content, tags: [], url, pinned }] */
-export const NOTICE_URL = null;
 
 /* 땅: 청크 구매 비용 (마을 세금 시트의 표) */
 const CHUNK_TIERS = [
@@ -38,6 +33,7 @@ async function sha256(text) {
 export function initTown() {
   try { unlocked = sessionStorage.getItem(UNLOCK_KEY) === '1' || localStorage.getItem(UNLOCK_KEY) === '1'; } catch { unlocked = false; }
   try { tab = sessionStorage.getItem('townTab') || tab; } catch { /* */ }
+  if (!['members', 'tax', 'land'].includes(tab)) tab = 'members';
 
   $('#townLockForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -89,7 +85,6 @@ export function renderTown() {
 }
 function renderPane() {
   if (tab === 'members') renderMembers();
-  else if (tab === 'notice') renderNotice();
   else if (tab === 'tax') renderTax();
   else if (tab === 'land') renderLand();
 }
@@ -98,7 +93,14 @@ function renderPane() {
 function renderMembers() {
   const d = taxData();
   const box = $('#townMembers');
-  if (!d) { box.innerHTML = '<div class="empty">마을원 목록을 시트에서 불러오는 중이에요…</div>'; return; }
+  if (!d) {
+    const err = taxError();
+    box.innerHTML = err
+      ? `<div class="empty">${esc(err)}<br><button class="btn btn-sm" type="button" data-town-retry style="margin-top:10px">다시 불러오기</button></div>`
+      : '<div class="empty">마을원 목록을 시트에서 불러오는 중이에요…</div>';
+    box.querySelector('[data-town-retry]')?.addEventListener('click', () => refreshTax());
+    return;
+  }
   const list = [...d.members].sort((a, b) => a.order - b.order);
   const done = d.goal ? list.filter(m => m.paid >= d.goal).length : 0;
   box.innerHTML = `
@@ -114,52 +116,6 @@ function renderMembers() {
       }).join('')}</div>
       <div class="win-foot">마을원 목록은 세금 시트의 '이름' 줄에서 가져와요. 시트에 사람을 추가하면 여기에도 바로 생겨요.</div>
     </article>`;
-}
-
-/* ── 마을 공지 (디스코드) ── */
-let notices = null, noticeErr = '';
-async function loadNotices() {
-  try {
-    const res = await fetch(NOTICE_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const j = await res.json();
-    notices = Array.isArray(j) ? j : (j.posts || []);
-    noticeErr = '';
-  } catch { noticeErr = '공지를 불러오지 못했어요'; }
-  if (tab === 'notice') renderNotice();
-}
-const fmtDate = t => { const d = new Date(t); return Number.isFinite(+d) ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''; };
-function renderNotice() {
-  const box = $('#townNotice');
-  if (!NOTICE_URL) {
-    box.innerHTML = `
-      <article class="win">
-        <div class="win-title"><h2>마을 공지</h2><span class="sub">디스코드 포럼 연동 준비 중</span></div>
-        <div class="win-body">
-          <div class="notice-empty">
-            <div class="ne-ico" aria-hidden="true">📌</div>
-            <b>디스코드 공지 게시판을 연결하면 여기에 글이 올라와요</b>
-            <p>최신 글이 위로, 고정 글은 맨 위에 따로 보여요. 연결 주소가 생기면 <code>js/view-town.js</code>의 <code>NOTICE_URL</code>에 넣으면 돼요.</p>
-          </div>
-        </div>
-      </article>`;
-    return;
-  }
-  if (notices == null && !noticeErr) { box.innerHTML = '<div class="empty">공지를 불러오는 중이에요…</div>'; loadNotices(); return; }
-  const list = [...(notices || [])].sort((a, b) => (b.pinned - a.pinned) || (Date.parse(b.createdAt) - Date.parse(a.createdAt)));
-  box.innerHTML = `
-    <article class="win">
-      <div class="win-title"><h2>마을 공지</h2><span class="sub">디스코드 공지 게시판 · ${list.length}개</span><span class="spacer"></span>
-        <button class="btn btn-sm btn-ghost" type="button" id="noticeReload">새로 불러오기</button></div>
-      <div class="win-body notice-list">${noticeErr ? `<div class="empty">${esc(noticeErr)}</div>` : list.length ? list.map(p => `
-        <article class="nt${p.pinned ? ' is-pinned' : ''}">
-          <div class="nt-head">${p.pinned ? '<span class="chip sure">고정</span>' : ''}<h3>${esc(p.title || '(제목 없음)')}</h3><span class="spacer"></span><span class="nt-meta num">${esc(p.author || '')} · ${fmtDate(p.createdAt)}</span></div>
-          ${(p.tags || []).length ? `<div class="nt-tags">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''}
-          <div class="nt-body">${esc(p.content || '').replace(/\n/g, '<br>')}</div>
-          ${p.url ? `<a class="nt-link" href="${esc(p.url)}" target="_blank" rel="noopener">디스코드에서 보기 ↗</a>` : ''}
-        </article>`).join('') : '<div class="empty">아직 공지가 없어요.</div>'}</div>
-    </article>`;
-  $('#noticeReload')?.addEventListener('click', () => { notices = null; noticeErr = ''; renderNotice(); });
 }
 
 /* ── 땅: 청크 비용 계산 ── */

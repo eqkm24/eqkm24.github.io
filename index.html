@@ -76,7 +76,7 @@
               <a class="tile" href="#history" data-ico="기"><span class="t">시세 기록</span><span class="d">등급별 일주일 시세 그래프</span></a>
               <button class="tile tile-alarm" type="button" data-open="alarm" data-ico=""><span class="t">알람</span><span class="d">오른쪽 아래 버튼으로 언제든 열 수 있어요</span></button>
               <button class="tile" type="button" data-open="prices" data-ico="시"><span class="t">시세 입력</span><span class="d">비약 판매가 · 재료 단가 (공식 시세 자동 반영)</span></button>
-              <a class="tile" href="#town" data-ico="마"><span class="t">마을</span><span class="d">마을원 · 공지 · 세금 · 땅 (비밀번호로 입장)</span></a>
+              <a class="tile" href="#town" data-ico="마"><span class="t">마을</span><span class="d">마을원 · 세금 · 땅 (비밀번호로 입장)</span></a>
             </div>
           </div>
         </article>
@@ -250,7 +250,6 @@
         <div class="town-top">
           <div class="pills" id="townTabs" role="tablist" aria-label="마을 메뉴">
             <button type="button" class="pill" data-tab="members">마을원</button>
-            <button type="button" class="pill" data-tab="notice">마을 공지</button>
             <button type="button" class="pill" data-tab="tax">세금</button>
             <button type="button" class="pill" data-tab="land">땅</button>
           </div>
@@ -258,7 +257,6 @@
           <button class="btn btn-sm btn-ghost" type="button" id="townLockBtn">🔒 잠그기</button>
         </div>
         <div class="town-pane" data-tpane="members" id="townMembers"></div>
-        <div class="town-pane" data-tpane="notice" id="townNotice"></div>
         <div class="town-pane" data-tpane="tax"><div id="taxBody"></div></div>
         <div class="town-pane" data-tpane="land" id="townLand"></div>
       </div>

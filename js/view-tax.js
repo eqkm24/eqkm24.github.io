@@ -39,10 +39,13 @@ export function taxInfo() {
   };
 }
 export const refreshTax = () => load(true);
+export const taxError = () => (state.status === 'error' ? state.error : '');
 /* 다른 탭(마을원 등)에서 쓰는 시트 데이터 — 없거나 오래됐으면 불러오기 */
 export function taxData() {
   const c = store.get(CACHE, null);
-  if (state.status !== 'loading' && (!c || Date.now() - c.at > REFRESH_MS)) load();
+  // 처음이거나(idle) 잘 읽은 뒤 1분이 지났을 때만. 실패(error) 직후엔 자동으로 다시 부르지 않음
+  //  → 실패 → 알림 → 다시 그리기 → 또 불러오기… 가 끝없이 돌며 화면이 멈추던 문제 수정
+  if (state.status === 'idle' || (state.status === 'online' && (!c || Date.now() - c.at > REFRESH_MS))) load();
   return c?.data || null;
 }
 let sort = 'paid';                   // paid · name · sheet
@@ -133,8 +136,9 @@ async function load(manual = false) {
   }
   notify();
   if (isOn()) renderTax();
-  timer = setTimeout(() => { if (isOn() && !document.hidden) load(); else timer = null; }, REFRESH_MS);
+  timer = setTimeout(() => { if (inTown() && !document.hidden) load(); else timer = null; }, state.status === 'error' ? REFRESH_MS * 2 : REFRESH_MS);
 }
+const inTown = () => !!document.querySelector('.view[data-view="town"].is-active #townMain:not([hidden])');
 const isOn = () => !!document.querySelector('.view[data-view="town"].is-active [data-tpane="tax"].is-on');
 
 export function initTax() {

@@ -26,6 +26,7 @@
   <link rel="modulepreload" href="js/view-prices.js">
   <link rel="modulepreload" href="js/view-alarm.js">
   <link rel="modulepreload" href="js/view-tax.js">
+  <link rel="modulepreload" href="js/view-town.js">
   <link rel="modulepreload" href="js/settings.js">
   <link rel="modulepreload" href="js/market.js">
   <link rel="stylesheet" href="css/base.css">
@@ -44,7 +45,7 @@
       <a class="menu-btn" href="#alchemy" data-view="calc">비약 효율 계산기</a>
       <a class="menu-btn" href="#history" data-view="history">시세 기록</a>
       <a class="menu-btn" href="#trade"   data-view="trade">거래 계산기</a>
-      <a class="menu-btn" href="#tax"     data-view="tax">마을 세금</a>
+      <a class="menu-btn" href="#town"    data-view="town">마을</a>
     </nav>
     <div class="hud-spacer"></div>
     <a class="market-chip" id="marketChip" href="#history" title="변동 시세는 0시부터 3시간마다 정각에 바뀌어요">
@@ -75,7 +76,7 @@
               <a class="tile" href="#history" data-ico="기"><span class="t">시세 기록</span><span class="d">등급별 일주일 시세 그래프</span></a>
               <button class="tile tile-alarm" type="button" data-open="alarm" data-ico=""><span class="t">알람</span><span class="d">오른쪽 아래 버튼으로 언제든 열 수 있어요</span></button>
               <button class="tile" type="button" data-open="prices" data-ico="시"><span class="t">시세 입력</span><span class="d">비약 판매가 · 재료 단가 (공식 시세 자동 반영)</span></button>
-              <a class="tile" href="#tax" data-ico="세"><span class="t">마을 세금 현황</span><span class="d">스텔라 마을 세금 기록 시트를 그대로 불러와요</span></a>
+              <a class="tile" href="#town" data-ico="마"><span class="t">마을</span><span class="d">마을원 · 공지 · 세금 · 땅 (비밀번호로 입장)</span></a>
             </div>
           </div>
         </article>
@@ -232,9 +233,35 @@
 
     </section>
 
-    <!-- ═══════════ 마을 세금 ═══════════ -->
-    <section class="view" data-view="tax">
-      <div id="taxBody"></div>
+    <!-- ═══════════ 마을 (비밀번호 입장) ═══════════ -->
+    <section class="view" data-view="town">
+      <div class="town-lock" id="townLock">
+        <form class="town-lock-card" id="townLockForm" autocomplete="off">
+          <div class="tl-ico" aria-hidden="true">🔒</div>
+          <h2>스텔라 마을</h2>
+          <p>마을원만 들어올 수 있어요. 비밀번호를 넣어 주세요.</p>
+          <input class="input tl-pin num" id="townPin" type="password" inputmode="numeric" maxlength="12" placeholder="비밀번호" aria-label="마을 비밀번호">
+          <label class="check"><input type="checkbox" id="townRemember" checked> 이 기기에서 기억하기</label>
+          <button class="btn btn-gold" type="submit">입장</button>
+          <div class="tl-err" id="townErr" role="alert"></div>
+        </form>
+      </div>
+      <div class="town-main" id="townMain" hidden>
+        <div class="town-top">
+          <div class="pills" id="townTabs" role="tablist" aria-label="마을 메뉴">
+            <button type="button" class="pill" data-tab="members">마을원</button>
+            <button type="button" class="pill" data-tab="notice">마을 공지</button>
+            <button type="button" class="pill" data-tab="tax">세금</button>
+            <button type="button" class="pill" data-tab="land">땅</button>
+          </div>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-ghost" type="button" id="townLockBtn">🔒 잠그기</button>
+        </div>
+        <div class="town-pane" data-tpane="members" id="townMembers"></div>
+        <div class="town-pane" data-tpane="notice" id="townNotice"></div>
+        <div class="town-pane" data-tpane="tax"><div id="taxBody"></div></div>
+        <div class="town-pane" data-tpane="land" id="townLand"></div>
+      </div>
     </section>
   </main>
 

@@ -348,3 +348,84 @@ body { background: transparent !important; }
 }
 .hc-expand .hist-sheet { width: auto; }
 .eff-side #alchOptions .mm-field { grid-template-columns: auto auto; }
+
+/* 더잠실체 본문: 글자 간격 살짝 좁게 */
+body { letter-spacing: -.01em; }
+.brand-name, .win-title h2, .pop-head h2 { letter-spacing: -.03em; }
+.eff-card .ec-kv span, .eff-card .ec-kv b { white-space: nowrap; }
+.eff-card .ec-best .kpi-k { white-space: nowrap; font-size: 10.5px; }
+.eff-card .chip.sure { margin-left: 3px; }
+
+/* ══ 혼합 폰트: 메이플스토리체를 쓰는 곳 ══ */
+/* 분위기 — 브랜드 · 메뉴 · 제목 */
+.brand-name, .menu-btn, .win-title h2, .pop-head h2, .eff-gh, .tile .t, .dh-name, .ec-name, .eb-n, .tm-name, .set-group h3,
+/* 큰 숫자 — 한눈에 보는 값 */
+.ec-profit, .eb-v, .tk-v, .hc-price, .gcard-v, .kpi-v, .medal, #marketChipLeft, .mc-time, .cl-val, .stat .v {
+  font-family: var(--font-display);
+}
+.brand-name, .win-title h2, .pop-head h2, .ec-name, .dh-name { letter-spacing: -.01em; }
+.menu-btn { letter-spacing: 0; }
+/* 큰 숫자 안의 단위(쿠키 · /병)는 잠실체로 */
+.ec-profit small, .eb-v small, .tk-v small, .hc-price small, .gcard-v small { font-family: var(--font-game); }
+
+/* ══ 마을 ══ */
+.town-lock { display: grid; place-items: center; min-height: 62vh; }
+.town-lock-card {
+  width: min(360px, 100%); display: grid; gap: 12px; justify-items: center; text-align: center;
+  padding: 30px 26px 24px; border-radius: 24px; border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sh-3);
+}
+.tl-ico { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 26px;
+  background: linear-gradient(160deg, var(--y-1), var(--y-2)); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, var(--sh-1); }
+.town-lock-card h2 { font-family: var(--font-display, inherit); font-size: var(--fs-xl); margin: 0; color: var(--ink); }
+.town-lock-card p { margin: 0; color: var(--txt-2); font-size: var(--fs-s); }
+.tl-pin { width: 100%; text-align: center; font-size: 22px; letter-spacing: .4em; padding: 12px; }
+.town-lock-card .btn { width: 100%; padding: 10px; font-size: var(--fs-m); }
+.tl-err { min-height: 1.2em; color: var(--loss); font-size: var(--fs-xs); font-weight: 700; }
+.town-lock-card.is-shake { animation: tlShake .35s; }
+@keyframes tlShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+.town-main { display: grid; gap: 16px; }
+.town-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.town-top .spacer { flex: 1; }
+.town-pane { display: none; }
+.town-pane.is-on { display: grid; gap: 18px; animation: hsIn .2s ease-out; }
+
+.town-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.tp { display: grid; justify-items: center; gap: 4px; padding: 14px 8px 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--panel); text-align: center; }
+.tp-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display, inherit); font-size: 19px; font-weight: 700; color: var(--ink);
+  background: linear-gradient(160deg, var(--y-1), var(--y-2)); border: 1px solid color-mix(in srgb, var(--y-4) 30%, transparent); }
+.tp-name { font-family: var(--font-display, inherit); font-weight: 700; color: var(--ink); }
+.tp-sub { font-size: 11px; color: var(--txt-3); }
+.tp.is-done { border-color: color-mix(in srgb, var(--gain) 35%, transparent); background: var(--gain-bg); }
+.tp.is-done .tp-sub { color: var(--gain); font-weight: 700; }
+.tp.is-done .tp-av { background: linear-gradient(160deg, #e6f7ec, #bfe9cf); }
+.tp.is-zero .tp-av { background: var(--panel-2); color: var(--txt-3); }
+
+.notice-empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 26px 10px; color: var(--txt-2); }
+.ne-ico { font-size: 34px; }
+.notice-empty code { background: var(--panel-2); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
+.notice-list { display: grid; gap: 12px; }
+.nt { border: 1px solid var(--edge); border-radius: 14px; padding: 14px 16px; background: var(--panel); display: grid; gap: 8px; }
+.nt.is-pinned { border-color: color-mix(in srgb, var(--y-4) 40%, transparent); background: linear-gradient(170deg, var(--y-1), var(--panel) 60%); }
+.nt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nt-head h3 { margin: 0; font-family: var(--font-display, inherit); font-size: var(--fs-m); color: var(--ink); }
+.nt-head .spacer { flex: 1; }
+.nt-meta { font-size: var(--fs-xs); color: var(--txt-3); }
+.nt-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.nt-body { font-size: var(--fs-s); color: var(--txt-2); line-height: 1.7; }
+.nt-link { font-size: var(--fs-xs); font-weight: 700; color: var(--ink); }
+
+.land-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.land-calc { display: grid; gap: 12px; }
+.land-in { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.land-out { padding: 14px 16px; border-radius: 14px; background: linear-gradient(150deg, var(--y-1), var(--panel) 80%); border: 1px solid color-mix(in srgb, var(--y-4) 25%, var(--edge)); display: grid; gap: 2px; }
+.land-can { font-size: var(--fs-s); color: var(--txt-2); padding: 10px 12px; border-radius: 12px; background: var(--gain-bg); }
+.land-can b { color: var(--gain); }
+.table tr.is-selected td { background: var(--y-1); }
+@media (max-width: 900px) { .land-grid { grid-template-columns: 1fr; } }
+.town-lock-card .tl-pin { text-align: center !important; }
+.tl-pin::placeholder { letter-spacing: .05em; font-size: var(--fs-m); }
+#townLockBtn { background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--edge); color: var(--txt-2); box-shadow: var(--sh-1); }
+#townLockBtn:hover { color: var(--ink); }

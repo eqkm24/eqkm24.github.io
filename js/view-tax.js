@@ -35,10 +35,16 @@ export function taxInfo() {
   return {
     status: state.status, sheetUrl: SHEET_URL(),
     text: state.status === 'loading' ? '시트를 읽는 중…' : state.status === 'error' ? state.error
-      : cache ? `${ago(cache.at)} 읽음 · 마을 세금 화면을 보는 동안 1분마다 다시 읽어요` : '마을 세금 화면을 열면 시트를 읽어 와요',
+      : cache ? `${ago(cache.at)} 읽음 · 마을 › 세금 화면을 보는 동안 1분마다 다시 읽어요` : '마을 › 세금 화면을 열면 시트를 읽어 와요',
   };
 }
 export const refreshTax = () => load(true);
+/* 다른 탭(마을원 등)에서 쓰는 시트 데이터 — 없거나 오래됐으면 불러오기 */
+export function taxData() {
+  const c = store.get(CACHE, null);
+  if (state.status !== 'loading' && (!c || Date.now() - c.at > REFRESH_MS)) load();
+  return c?.data || null;
+}
 let sort = 'paid';                   // paid · name · sheet
 let timer = null;
 
@@ -129,10 +135,10 @@ async function load(manual = false) {
   if (isOn()) renderTax();
   timer = setTimeout(() => { if (isOn() && !document.hidden) load(); else timer = null; }, REFRESH_MS);
 }
-const isOn = () => !!document.querySelector('.view[data-view="tax"].is-active');
+const isOn = () => !!document.querySelector('.view[data-view="town"].is-active [data-tpane="tax"].is-on');
 
 export function initTax() {
-  const v = $('.view[data-view="tax"]');
+  const v = $('[data-tpane="tax"]');
   v.addEventListener('click', e => {
     const s = e.target.closest('[data-tsort]');
     if (s) { sort = s.dataset.tsort; renderTax(); }

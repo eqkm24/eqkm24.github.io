@@ -4,6 +4,9 @@
    버터 노랑 + 코코아 갈색 한 가지 톤으로 고정한 단일 테마입니다.
    ========================================================================== */
 
+/* 두 폰트 섞어 쓰기
+   · 메이플스토리체 (--font-display): 브랜드 · 메뉴 · 창 제목 · 비약 이름 · 큰 숫자 → 게임 분위기
+   · 더잠실체 (--font-game, 기본): 본문 · 표 · 칩 · 버튼 · 입력 · 작은 숫자 → 읽기 편하게 */
 @font-face {
   font-family: 'Maplestory';
   src: url('../fonts/Maplestory_OTF_Light.woff2') format('woff2');
@@ -14,6 +17,19 @@
   font-family: 'Maplestory';
   src: url('../fonts/Maplestory_OTF_Bold.woff2') format('woff2');
   font-weight: 700;
+  font-display: swap;
+}
+/* 더잠실체 (롯데 · 눈누 웹폰트 원본 woff2 그대로) — 300 · 400 은 Regular, 700 은 Bold */
+@font-face {
+  font-family: 'TheJamsil';
+  src: url('../fonts/TheJamsil3Regular.woff2') format('woff2');
+  font-weight: 300 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'TheJamsil';
+  src: url('../fonts/TheJamsil5Bold.woff2') format('woff2');
+  font-weight: 500 800;
   font-display: swap;
 }
 
@@ -57,7 +73,8 @@
   --warn:      #d9770b;
 
   /* 글꼴 */
-  --font-game: 'Maplestory', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-game: 'TheJamsil', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-display: 'Maplestory', 'TheJamsil', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 
   /* 크기 */
   --r:   18px;

@@ -10,7 +10,8 @@ import { KEYS } from './store.js';
 import { cycleInfo, fmtDuration } from './calc.js';
 import { $, $$ } from './ui.js';
 import { initHome, renderHome } from './view-home.js';
-import { initTax, renderTax } from './view-tax.js';
+import { initTax } from './view-tax.js';
+import { initTown, renderTown } from './view-town.js';
 import { initAlchemy, renderAlchemy } from './view-alchemy.js';
 import { initAlarm, renderAlarm, tickAlarm } from './view-alarm.js';
 import { initDock, onOpen, isOpen } from './dock.js';
@@ -30,7 +31,7 @@ const VIEWS = {
   calc:    { init: initAlchemy, render: renderAlchemy },
   history: { init: initHistoryView, render: renderHistoryView },
   trade:   { init: initTrade,   render: renderTrade },
-  tax:     { init: initTax,     render: renderTax },
+  town:    { init: () => { initTax(); initTown(); }, render: renderTown },
 };
 
 let current = 'home';
@@ -38,6 +39,7 @@ let current = 'home';
 function show(name) {
   if (name === 'alchemy' || name === 'cook') name = 'calc';   // 예전 주소(#cook)도 비약 계산기로
   if (name === 'prices') { history.replaceState(null, '', '#home'); name = 'home'; setTimeout(() => openPrices(), 0); }   // 예전 #prices 주소
+  if (name === 'tax') name = 'town';   // 예전 #tax 주소
   if (!VIEWS[name]) name = 'home';
   current = name;
   $$('.view').forEach(v => v.classList.toggle('is-active', v.dataset.view === name));

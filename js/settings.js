@@ -144,7 +144,7 @@ export function renderSettings() {
     </div>
 
     <div class="set-group">
-      <h3>마을 세금</h3>
+      <h3>마을</h3>
       ${taxRow()}
     </div>`;
 }

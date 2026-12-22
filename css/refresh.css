@@ -475,7 +475,8 @@ body { letter-spacing: -.01em; }
 .member-sheet { background-color: var(--panel); }
 
 /* ══ 마을원: 직업 분포 ══ */
-#townMembers { display: grid; gap: 18px; }
+/* 마을원 칸 간격은 '보일 때만' (ID 로 display 를 주면 다른 탭에서도 마을원이 겹쳐 보였음) */
+#townMembers.is-on { gap: 18px; }
 .job-chart { display: grid; gap: 6px; }
 .jc-row {
   appearance: none; font: inherit; color: inherit; cursor: pointer; text-align: left;
@@ -498,3 +499,8 @@ body { letter-spacing: -.01em; }
 @media (max-width: 480px) { .jc-row { grid-template-columns: 78px minmax(0, 1fr) 64px; gap: 8px; } .jc-n small { display: none; } }
 .town-people { grid-auto-rows: 1fr; }
 .jc-row { padding-block: 4px; }
+
+/* 변동가 − 원가 식 */
+.ec-formula { font-size: 11px; color: var(--txt-3); margin-top: 1px; }
+.eb-f { font-size: 11px; color: var(--txt-2); }
+.eff-card .ec-main { min-height: 76px; }

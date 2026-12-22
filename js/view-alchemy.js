@@ -3,7 +3,7 @@
    화면: 왼쪽 설정 · 보기 / 오른쪽 등급별 1위 요약 + 순위 카드 / 카드 누르면 상세 팝업
    비약마다 무별 · 은별 · 금별 3등급을 따로 계산합니다.
      1병당 원가  = 작업당 재료비 ÷ 작업당 나온 병 수 (등급과 무관)
-     1병당 이윤  = 등급 판매가 − 1병당 원가
+     차액(이윤)  = 현재 변동가 − 1병당 원가  (현재 변동가: 이번 주기 직접 입력 → 공식 시세 → 저장값)
      마진율      = 1병당 이윤 ÷ 판매가 · 원가율 = 1병당 원가 ÷ 판매가
      시세 위치   = 기준가 -20% ~ +10% 범위 안에서 지금 값이 어디쯤인지
    판매가 입력은 '시세 입력' 탭에서만 합니다.
@@ -11,7 +11,7 @@
 import { ELIXIRS, ALCH_RULES, GRADE_KEYS, GRADE_NAME, GRADE_SUB, PRICE_RANGE, ELIXIR_BASE, ELIXIR_JOBS, MINERALS, ING_DEFAULT } from './data.js';
 import * as store from './store.js';
 import { KEYS } from './store.js';
-import { elixirEfficiency, unitStats, fmtNum, fmtSigned } from './calc.js';
+import { elixirEfficiency, unitStats, fmtNum, fmtSigned, cycleInfo } from './calc.js';
 import {
   $, $$, esc, profile, alchOpts, patch, clampLv, stepper, wireSteppers, alchContext,
   ingPrices, freshChip, icon, toolOptions, gradedPrices, ingPricesRaw, selfSupply,
@@ -91,13 +91,18 @@ export function initAlchemy() {
   addEventListener('hashchange', close);
 }
 
+let liveNow = {}, cycleStart = 0;
 function rowOf(e, prices, ip, ctx) {
   const x = elixirEfficiency(e, 0, ip, ctx);           // 원가 · 나온 병 수 (판매가와 무관)
   const grades = {};
   for (const g of GRADE_KEYS) {
+    // 현재 변동가: 이번 주기에 직접 넣은 값 → 공식 변동 시세(지금) → 저장된 값 순
     const entry = prices[g][e.name];
-    const price = entry?.price || 0;
-    grades[g] = { price, entry, ...unitStats(x, price), range: rangeOf(e.name, g, price) };
+    const live = liveNow[e.name]?.[g]?.price;
+    const manual = entry && !entry.auto && entry.at >= cycleStart;
+    const price = (manual ? entry.price : live ?? entry?.price) || 0;
+    const src = manual ? 'manual' : live != null ? 'live' : entry ? 'saved' : '';
+    grades[g] = { price, src, entry, ...unitStats(x, price), range: rangeOf(e.name, g, price) };
   }
   return { e, key: e.name, ...x, unitCost: x.made > 0 ? x.cost / x.made : 0, grades };
 }
@@ -108,12 +113,14 @@ export function renderAlchemy() {
   renderOptions(ctx, o);
 
   const prices = Object.fromEntries(GRADE_KEYS.map(g => [g, gradedPrices('elixir', g)]));
+  liveNow = (store.get(KEYS.live, {}) || {}).elixir || {};
+  cycleStart = cycleInfo().start;
   const ip = ingPrices();
   const all = ELIXIRS.map(e => rowOf(e, prices, ip, ctx));
   let rows = all;
   if (query) rows = rows.filter(x => norm(`${x.e.name}의 비약`).includes(norm(query)));
 
-  // 카드 대표 값 = 판매가가 있는 등급 중 1병당 이윤이 가장 높은 등급
+  // 카드 대표 값 = 변동가가 있는 등급 중 (현재 변동가 − 1병당 원가)가 가장 큰 등급
   const gOf = x => {
     if (x.rareSure && x.grades.rare.price) return 'rare';
     const has = GRADE_KEYS.filter(g => x.grades[g].price);
@@ -123,7 +130,7 @@ export function renderAlchemy() {
   rows.sort((a, b) => (a.locked - b.locked) || (val(b) - val(a)) || ELIXIRS.indexOf(a.e) - ELIXIRS.indexOf(b.e));
   if (!selected || !ELIXIRS.some(e => e.name === selected)) selected = rows[0]?.e.name ?? ELIXIRS[0].name;
 
-  /* 등급별 1위 (해금된 것 중 1병당 이윤) */
+  /* 등급별 1위 (해금된 것 중 현재 변동가 − 1병당 원가) */
   $('#effTop').innerHTML = GRADE_KEYS.map(g => {
     const best = all.filter(x => !x.locked && x.grades[g].price).sort((a, b) => b.grades[g].unitProfit - a.grades[g].unitProfit)[0];
     if (!best) return `<div class="eff-best g-${g} is-empty"><div class="eb-h"><span class="gchip g-${g}">${GRADE_NAME[g]}</span> 1위</div><div class="faint">판매가가 들어오면 보여요</div></div>`;
@@ -132,12 +139,13 @@ export function renderAlchemy() {
       <div class="eb-h"><span class="gchip g-${g}">${GRADE_NAME[g]}</span> 1위</div>
       <div class="eb-n">${icon(best.e.name, 's')}${esc(best.e.name)}의 비약</div>
       <div class="eb-v num ${tone(v.unitProfit)}">${fmtSigned(v.unitProfit)}<small>/병</small></div>
-      <div class="eb-s num">판매가 ${fmtNum(v.price)} · 마진 ${pct(v.margin)}</div>
+      <div class="eb-f num">변동가 ${fmtNum(v.price)} − 원가 ${fmtNum(best.unitCost, best.unitCost && best.unitCost < 10 ? 1 : 0)}</div>
+      <div class="eb-s num">마진 ${pct(v.margin)}</div>
     </button>`;
   }).join('');
 
   const by = GROUPS.some(([k]) => k === o.groupBy) ? o.groupBy : 'rank';
-  $('#effCount').textContent = `${rows.length}가지 · 1병당 이윤 순${by !== 'rank' ? ` · ${GROUPS.find(([k]) => k === by)[1]}별로 묶음` : ''}`;
+  $('#effCount').textContent = `${rows.length}가지 · (현재 변동가 − 1병당 원가) 큰 순${by !== 'rank' ? ` · ${GROUPS.find(([k]) => k === by)[1]}별로 묶음` : ''}`;
 
   const grp = groupsOf(by);
   const sections = grp ? grp.list.map(([k, title]) => [title, rows.filter(x => grp.of(x.e) === k)]).filter(([, r]) => r.length) : [[null, rows]];
@@ -173,11 +181,12 @@ function cardHtml(x, G, nextRank) {
     </div>
     <div class="ec-main">
       ${v ? `<div class="ec-best">
-          <div class="kpi-k">최고 1병당 이윤 <span class="gchip g-${G}">${GRADE_NAME[G]}</span>${x.rareSure ? '<span class="chip sure">확정</span>' : ''}</div>
+          <div class="kpi-k">현재 변동가 − 원가 <span class="gchip g-${G}">${GRADE_NAME[G]}</span>${x.rareSure ? '<span class="chip sure">확정</span>' : ''}</div>
           <div class="ec-profit num ${tone(v.unitProfit)}">${fmtSigned(v.unitProfit)}<small>쿠키</small></div>
+          <div class="ec-formula num">${fmtNum(v.price)} − ${fmtNum(x.unitCost, x.unitCost && x.unitCost < 10 ? 1 : 0)}</div>
         </div>
-        <div class="ec-kv"><span>마진율</span><b class="num ${tone(v.margin)}">${pct(v.margin)}</b><span>원가</span><b class="num">${fmtNum(x.unitCost, x.unitCost && x.unitCost < 10 ? 1 : 0)}</b></div>`
-      : `<div class="ec-none">판매가가 아직 없어요</div>`}
+        <div class="ec-kv"><span>변동가</span><b class="num">${fmtNum(v.price)}</b><span>마진율</span><b class="num ${tone(v.margin)}">${pct(v.margin)}</b></div>`
+      : `<div class="ec-none">변동가가 아직 없어요</div>`}
     </div>
     <div class="ec-grades">${GRADE_KEYS.map(g => {
       const w = x.grades[g];
@@ -223,13 +232,13 @@ function renderDetail(x, ctx) {
 
     <div class="gcards">${GRADE_KEYS.map(g => {
       const v = x.grades[g];
-      if (!v.price) return `<div class="gcard g-${g} is-empty"><div class="gcard-h"><span class="gchip g-${g}">${GRADE_NAME[g]}</span><span class="faint">${GRADE_SUB[g]}</span></div><div class="empty" style="padding:14px 6px">판매가가 없어요</div></div>`;
+      if (!v.price) return `<div class="gcard g-${g} is-empty"><div class="gcard-h"><span class="gchip g-${g}">${GRADE_NAME[g]}</span><span class="faint">${GRADE_SUB[g]}</span></div><div class="empty" style="padding:14px 6px">변동가가 없어요</div></div>`;
       return `
       <div class="gcard g-${g} ${v.unitProfit >= 0 ? 'is-gain' : 'is-loss'}">
         <div class="gcard-h"><span class="gchip g-${g}">${GRADE_NAME[g]}</span><span class="faint">${GRADE_SUB[g]}</span><span class="spacer"></span>${freshChip(v.entry)}</div>
-        <div class="kpi-k">1병당 실제 이윤</div>
+        <div class="kpi-k">현재 변동가 − 1병당 원가</div>
         <div class="gcard-v num">${fmtSigned(v.unitProfit)}<small>쿠키</small></div>
-        <div class="kpi-s num">판매가 ${fmtNum(v.price)} − 원가 ${fmtNum(x.unitCost, x.unitCost > 0 && x.unitCost < 10 ? 1 : 0)}</div>
+        <div class="kpi-s num">변동가 ${fmtNum(v.price)}${v.src === 'manual' ? ' (직접 입력)' : v.src === 'live' ? ' (공식 시세)' : v.src === 'saved' ? ' (저장된 값)' : ''} − 원가 ${fmtNum(x.unitCost, x.unitCost > 0 && x.unitCost < 10 ? 1 : 0)}</div>
         <div class="gcard-m">
           <div><span class="kpi-k">마진율</span><b class="num ${tone(v.margin)}">${pct(v.margin)}</b></div>
           <div><span class="kpi-k">원가율</span><b class="num">${pct(v.costRatio)}</b></div>

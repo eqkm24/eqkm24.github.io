@@ -27,6 +27,7 @@
   <link rel="modulepreload" href="js/view-alarm.js">
   <link rel="modulepreload" href="js/view-tax.js">
   <link rel="modulepreload" href="js/view-town.js">
+  <link rel="preconnect" href="https://mc-heads.net" crossorigin>
   <link rel="modulepreload" href="js/settings.js">
   <link rel="modulepreload" href="js/market.js">
   <link rel="stylesheet" href="css/base.css">
@@ -259,6 +260,38 @@
         <div class="town-pane" data-tpane="members" id="townMembers"></div>
         <div class="town-pane" data-tpane="tax"><div id="taxBody"></div></div>
         <div class="town-pane" data-tpane="land" id="townLand"></div>
+      </div>
+      <!-- 마을원 정보 팝업 -->
+      <div class="eff-modal" id="memberModal" hidden>
+        <div class="eff-sheet win member-sheet" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
+          <div class="win-title"><h2 id="mmTitle">마을원 정보</h2><span class="spacer"></span><button class="btn btn-sm btn-ghost" type="button" data-mm-close aria-label="닫기">닫기 ✕</button></div>
+          <div class="mm-body">
+            <div class="mm-stage" id="mmStage">
+              <canvas id="mmCanvas" aria-label="플레이어 3D 스킨 (드래그해서 돌리기)"></canvas>
+              <div class="mm-stage-msg" id="mmStageMsg"></div>
+              <div class="mm-stage-tools">
+                <span class="mm-hint">드래그로 돌리기 · 휠로 확대</span>
+                <span class="spacer"></span>
+                <button class="btn btn-sm" type="button" id="mmWalk" title="걷기 / 멈추기">🚶 걷기</button>
+                <button class="btn btn-sm" type="button" id="mmSpin" title="자동 회전">⟳ 회전</button>
+              </div>
+            </div>
+            <div class="mm-info">
+              <div class="mm-name" id="mmName"></div>
+              <div class="field">
+                <label for="mmNick">마인크래프트 닉네임</label>
+                <input class="input" id="mmNick" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="예: 02qB">
+                <small class="mm-err" id="mmNickErr"></small>
+              </div>
+              <div class="field">
+                <span class="label">직업</span>
+                <div class="pills" id="mmJob" role="group" aria-label="직업"></div>
+              </div>
+              <div class="mm-tax" id="mmTax"></div>
+              <div class="mm-saved" id="mmSaved"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>

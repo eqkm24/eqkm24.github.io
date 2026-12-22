@@ -54,6 +54,7 @@ export const KEYS = {
   selfSupply:   'selfSupply',    // 직접 수급 재료 { 이름: true }
   settings:     'settings',      // 화면 설정 → settings.js
   alarms:       'alarms',        // [{ id, label, mode, nextAt, on, ... }] → view-alarm.js
+  townMembers:  'townMembers',   // 마을원 정보 { 시트이름: { mc, job, at } } → view-town.js (다 같이 공유)
 };
 
 export const DEFAULTS = {

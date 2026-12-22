@@ -429,3 +429,47 @@ body { letter-spacing: -.01em; }
 .tl-pin::placeholder { letter-spacing: .05em; font-size: var(--fs-m); }
 #townLockBtn { background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--edge); color: var(--txt-2); box-shadow: var(--sh-1); }
 #townLockBtn:hover { color: var(--ink); }
+
+/* ══ 마을원 카드 · 정보 팝업 ══ */
+.tp { cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.tp:hover, .tp:focus-visible { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: var(--edge-2); outline: none; }
+.tp-av { position: relative; overflow: hidden; }
+.tp-av img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 1; }
+.tp-av b { font: inherit; }
+.tp-meta { font-size: 10.5px; color: var(--txt-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.member-sheet { width: min(760px, 100%); }
+.mm-body { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 0; }
+.mm-stage {
+  position: relative; height: 400px; overflow: hidden; border-right: 1px solid var(--edge);
+  background: radial-gradient(120% 80% at 50% 100%, color-mix(in srgb, var(--y-2) 55%, transparent), transparent 60%),
+              linear-gradient(180deg, #eaf4e6, #f8f3e2);
+  cursor: grab; touch-action: none;
+}
+.mm-stage:active { cursor: grabbing; }
+.mm-stage canvas { display: block; width: 100% !important; height: 100% !important; }
+.mm-stage-msg { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: var(--fs-xs); color: var(--txt-2); pointer-events: none; }
+.mm-stage.is-loading canvas { opacity: .5; }
+.mm-stage.is-err canvas { opacity: .25; }
+.mm-stage-tools { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.mm-stage-tools .spacer { flex: 1; }
+.mm-stage-tools .btn { background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(6px); }
+.mm-stage-tools .btn.is-on { background: var(--y-2); border-color: color-mix(in srgb, var(--y-4) 40%, transparent); }
+.mm-hint { font-size: 10.5px; color: var(--txt-3); background: color-mix(in srgb, var(--panel) 75%, transparent); padding: 2px 8px; border-radius: 999px; }
+.mm-info { padding: 20px 22px; display: grid; gap: 16px; align-content: start; }
+.mm-name { font-family: var(--font-display, inherit); font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.mm-info .field { display: grid; gap: 6px; }
+#mmNick { font-size: var(--fs-m); padding: 9px 12px; }
+.mm-err { color: var(--loss); font-size: 11px; min-height: 1em; }
+#mmJob { gap: 6px; }
+#mmJob .pill { padding: 6px 12px; font-size: var(--fs-xs); }
+.mm-tax { padding: 12px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--edge); display: grid; gap: 2px; }
+.mm-tax:empty { display: none; }
+.mm-tax-v { font-family: var(--font-display, inherit); font-size: var(--fs-xl); font-weight: 700; color: var(--ink); }
+.mm-tax-v small { font-family: var(--font-game); font-size: var(--fs-xs); font-weight: 300; color: var(--txt-3); margin-left: 4px; }
+.mm-saved { font-size: 11px; color: var(--txt-3); min-height: 1em; }
+@media (max-width: 640px) {
+  .mm-body { grid-template-columns: 1fr; }
+  .mm-stage { height: 300px; border-right: 0; border-bottom: 1px solid var(--edge); }
+}
+.member-sheet { background-color: var(--panel); }

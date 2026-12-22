@@ -10,6 +10,17 @@ import * as store from './store.js';
 import { fmtNum } from './calc.js';
 import { $, $$, esc, toast } from './ui.js';
 import { renderTax, taxData, onTax, taxError, refreshTax } from './view-tax.js';
+import { KEYS } from './store.js';
+
+/* 마을원 정보 팝업 — 3D 스킨은 skinview3d (필요할 때만 불러옴) */
+const SKINVIEW_URL = 'https://cdn.jsdelivr.net/npm/skinview3d@3.4.2/bundles/skinview3d.bundle.js';
+const SKIN_URL = n => `https://mc-heads.net/skin/${encodeURIComponent(n)}`;
+const SKIN_URL_2 = n => `https://minotar.net/skin/${encodeURIComponent(n)}`;
+const HEAD_URL = n => `https://mc-heads.net/avatar/${encodeURIComponent(n)}/64`;
+const JOBS = [['farmer', '농부', '🌾'], ['miner', '광부', '⛏️'], ['fisher', '어부', '🎣'], ['carpenter', '목수', '🪓'], ['cook', '요리사', '🍳'], ['alchemist', '연금술사', '⚗️']];
+const JOB = Object.fromEntries(JOBS.map(([k, n, ic]) => [k, { n, ic }]));
+const MC_RE = /^[A-Za-z0-9_]{3,16}$/;
+const memberInfo = () => store.get(KEYS.townMembers, {}) || {};
 
 /* '0207' 의 SHA-256 */
 const PIN_HASH = '2e3c969e2e9b367ade00279743f88ea0e32f283152223e3d9aaf1c14669d7cbe';
@@ -72,6 +83,28 @@ export function initTown() {
     if (e.target.id === 'landAdd') renderLand(true);
   });
   onTax(() => { if (unlocked && isActive() && (tab === 'members' || tab === 'land')) renderPane(); });
+  store.on(KEYS.townMembers, () => { if (unlocked && isActive() && tab === 'members') renderMembers(); if (!$('#memberModal').hidden) fillMember(true); });
+
+  /* 마을원 카드 → 정보 팝업 */
+  $('#townMembers').addEventListener('click', e => { const c = e.target.closest('[data-member]'); if (c) openMember(c.dataset.member); });
+  $('#townMembers').addEventListener('keydown', e => { const c = e.target.closest('[data-member]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMember(c.dataset.member); } });
+  $('#memberModal').addEventListener('click', e => { if (e.target.id === 'memberModal' || e.target.closest('[data-mm-close]')) closeMember(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#memberModal').hidden) closeMember(); });
+  let t;
+  $('#mmNick').addEventListener('input', () => {
+    clearTimeout(t);
+    const v = $('#mmNick').value.trim();
+    $('#mmNickErr').textContent = v && !MC_RE.test(v) ? '영문 · 숫자 · _ 3~16자로 넣어 주세요' : '';
+    t = setTimeout(() => { if (!v || MC_RE.test(v)) { saveMember({ mc: v }); loadSkin(v); } }, 600);
+  });
+  $('#mmJob').addEventListener('click', e => { const b = e.target.closest('[data-job]'); if (b) { saveMember({ job: b.dataset.job === memberInfo()[current]?.job ? '' : b.dataset.job }); fillMember(true); } });
+  $('#mmSpin').addEventListener('click', () => { if (viewer) { viewer.autoRotate = !viewer.autoRotate; $('#mmSpin').classList.toggle('is-on', viewer.autoRotate); } });
+  $('#mmWalk').addEventListener('click', () => {
+    if (!viewer || !window.skinview3d) return;
+    const on = !(viewer.animation instanceof window.skinview3d.WalkingAnimation);
+    viewer.animation = on ? new window.skinview3d.WalkingAnimation() : new window.skinview3d.IdleAnimation();
+    $('#mmWalk').classList.toggle('is-on', on);
+  });
 }
 const isActive = () => !!document.querySelector('.view[data-view="town"].is-active');
 
@@ -108,13 +141,15 @@ function renderMembers() {
       <div class="win-title"><h2>마을원</h2><span class="sub">${list.length}명 · 세금 목표 채운 사람 ${done}명</span></div>
       <div class="win-body town-people">${list.map(m => {
         const st = !d.goal ? '' : m.paid >= d.goal ? 'is-done' : m.paid > 0 ? 'is-part' : 'is-zero';
-        return `<div class="tp ${st}">
-          <span class="tp-av" aria-hidden="true">${esc([...m.name][0] || '?')}</span>
+        const info = memberInfo()[m.name] || {};
+        return `<div class="tp ${st}" data-member="${esc(m.name)}" tabindex="0" role="button" aria-label="${esc(m.name)} 마을원 정보 보기">
+          <span class="tp-av" aria-hidden="true">${info.mc ? `<img src="${HEAD_URL(info.mc)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<b>${esc([...m.name][0] || '?')}</b></span>
           <span class="tp-name">${esc(m.name)}</span>
+          ${info.mc || info.job ? `<span class="tp-meta">${info.job ? `${JOB[info.job]?.ic || ''} ${JOB[info.job]?.n || ''}` : ''}${info.mc && info.job ? ' · ' : ''}${info.mc ? esc(info.mc) : ''}</span>` : ''}
           <span class="tp-sub num">${d.goal ? (m.paid >= d.goal ? '세금 완료' : m.paid ? `세금 ${fmtNum(m.paid)}` : '세금 아직') : fmtNum(m.paid)}</span>
         </div>`;
       }).join('')}</div>
-      <div class="win-foot">마을원 목록은 세금 시트의 '이름' 줄에서 가져와요. 시트에 사람을 추가하면 여기에도 바로 생겨요.</div>
+      <div class="win-foot">이름을 누르면 마을원 정보(마인크래프트 닉네임 · 직업)를 보고 고칠 수 있어요. 목록은 세금 시트의 '이름' 줄에서 가져와요.</div>
     </article>`;
 }
 
@@ -178,4 +213,97 @@ function renderLand(keepFocus = false) {
     return;
   }
   box.innerHTML = html;
+}
+
+/* ── 마을원 정보 팝업 ── */
+let current = null, viewer = null, svLoading = null;
+
+function loadSkinview() {
+  if (window.skinview3d) return Promise.resolve(window.skinview3d);
+  if (!svLoading) svLoading = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = SKINVIEW_URL; s.async = true; s.crossOrigin = 'anonymous';
+    s.onload = () => (window.skinview3d ? ok(window.skinview3d) : no(new Error('no skinview3d')));
+    s.onerror = () => { svLoading = null; no(new Error('load')); };
+    document.head.append(s);
+  });
+  return svLoading;
+}
+
+function openMember(name) {
+  current = name;
+  $('#memberModal').hidden = false;
+  document.body.classList.add('eff-lock');
+  fillMember();
+  const info = memberInfo()[name] || {};
+  setupViewer().then(() => loadSkin(info.mc || ''));
+  setTimeout(() => (info.mc ? $('#mmJob button') : $('#mmNick'))?.focus(), 60);
+}
+function closeMember() {
+  $('#memberModal').hidden = true;
+  document.body.classList.remove('eff-lock');
+  if (viewer) { viewer.renderPaused = true; }
+  current = null;
+}
+
+function fillMember(keepNick = false) {
+  if (!current) return;
+  const d = taxData();
+  const m = d?.members.find(x => x.name === current);
+  const info = memberInfo()[current] || {};
+  $('#mmName').textContent = current;
+  if (!keepNick || document.activeElement !== $('#mmNick')) $('#mmNick').value = info.mc || '';
+  $('#mmJob').innerHTML = JOBS.map(([k, n, ic]) => `<button type="button" class="pill${info.job === k ? ' is-on' : ''}" data-job="${k}" aria-pressed="${info.job === k}">${ic} ${n}</button>`).join('');
+  $('#mmTax').innerHTML = m && d.goal
+    ? `<div class="kpi-k">마을 세금</div><div class="mm-tax-v num">${fmtNum(m.paid)}<small>/ ${fmtNum(d.goal)}</small></div>
+       <div class="tax-bar sm"><i style="width:${Math.min(100, m.paid / d.goal * 100).toFixed(1)}%"></i></div>
+       <div class="kpi-s">${m.paid >= d.goal ? '목표 달성 🎉' : `${fmtNum(d.goal - m.paid)} 남음`}</div>`
+    : '';
+  $('#mmSaved').textContent = info.at ? `마지막 수정 ${new Date(info.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '';
+}
+
+function saveMember(part) {
+  if (!current) return;
+  const name = current;
+  store.update(KEYS.townMembers, {}, all => {
+    const next = { ...(all[name] || {}), ...part, at: Date.now() };
+    if (!next.mc) delete next.mc;
+    if (!next.job) delete next.job;
+    if (!next.mc && !next.job) delete all[name]; else all[name] = next;
+    return all;
+  });
+  $('#mmSaved').textContent = '저장했어요 · 다른 마을원 화면에도 바로 반영돼요';
+}
+
+async function setupViewer() {
+  const stage = $('#mmStage');
+  try {
+    const sv = await loadSkinview();
+    if (!viewer) {
+      viewer = new sv.SkinViewer({ canvas: $('#mmCanvas'), width: stage.clientWidth || 300, height: stage.clientHeight || 380 });
+      viewer.fov = 45; viewer.zoom = 0.72;
+      viewer.controls.enableRotate = true; viewer.controls.enableZoom = true; viewer.controls.enablePan = false;
+      viewer.animation = new sv.IdleAnimation();
+      viewer.autoRotate = false;
+      new ResizeObserver(() => { if (viewer && stage.clientWidth) viewer.setSize(stage.clientWidth, stage.clientHeight); }).observe(stage);
+    }
+    viewer.renderPaused = false;
+    stage.classList.remove('is-err');
+  } catch {
+    stage.classList.add('is-err');
+    $('#mmStageMsg').textContent = '3D 뷰어를 불러오지 못했어요';
+  }
+}
+
+async function loadSkin(nick) {
+  const stage = $('#mmStage');
+  if (!viewer) return;
+  const name = nick && MC_RE.test(nick) ? nick : 'MHF_Steve';
+  stage.classList.add('is-loading'); stage.classList.remove('is-err');
+  $('#mmStageMsg').textContent = '스킨 불러오는 중…';
+  for (const url of [SKIN_URL(name), SKIN_URL_2(name)]) {
+    try { await viewer.loadSkin(url, { model: 'auto-detect' }); stage.classList.remove('is-loading'); $('#mmStageMsg').textContent = nick ? '' : '닉네임을 넣으면 그 플레이어 스킨이 보여요'; return; } catch { /* 다음 주소로 */ }
+  }
+  stage.classList.remove('is-loading'); stage.classList.add('is-err');
+  $('#mmStageMsg').textContent = '스킨을 불러오지 못했어요';
 }

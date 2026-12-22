@@ -473,3 +473,28 @@ body { letter-spacing: -.01em; }
   .mm-stage { height: 300px; border-right: 0; border-bottom: 1px solid var(--edge); }
 }
 .member-sheet { background-color: var(--panel); }
+
+/* ══ 마을원: 직업 분포 ══ */
+#townMembers { display: grid; gap: 18px; }
+.job-chart { display: grid; gap: 6px; }
+.jc-row {
+  appearance: none; font: inherit; color: inherit; cursor: pointer; text-align: left;
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px; align-items: center; gap: 12px;
+  padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+  transition: background .12s, opacity .12s, border-color .12s;
+}
+.jc-row:hover { background: var(--panel-2); }
+.jc-row.is-on { background: var(--y-1); border-color: color-mix(in srgb, var(--y-4) 35%, transparent); }
+.jc-row.is-dim { opacity: .45; }
+.jc-label { font-size: var(--fs-s); font-weight: 700; color: var(--ink); white-space: nowrap; }
+.jc-track { height: 14px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 6%, var(--panel)); overflow: hidden; }
+.jc-track > i { display: block; height: 100%; min-width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--y-2), var(--y-3)); transition: width .4s cubic-bezier(.2,.8,.2,1); }
+.jc-row.is-none .jc-track > i { background: color-mix(in srgb, var(--ink) 18%, var(--panel)); }
+.jc-row.is-none .jc-label { color: var(--txt-3); font-weight: 300; }
+.jc-n { font-size: var(--fs-xs); color: var(--txt-2); text-align: right; white-space: nowrap; }
+.jc-n b { font-family: var(--font-display, inherit); font-size: var(--fs-m); color: var(--ink); }
+.jc-n small { color: var(--txt-3); margin-left: 2px; }
+.link-btn { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; cursor: pointer; }
+@media (max-width: 480px) { .jc-row { grid-template-columns: 78px minmax(0, 1fr) 64px; gap: 8px; } .jc-n small { display: none; } }
+.town-people { grid-auto-rows: 1fr; }
+.jc-row { padding-block: 4px; }

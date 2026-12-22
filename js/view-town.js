@@ -86,7 +86,11 @@ export function initTown() {
   store.on(KEYS.townMembers, () => { if (unlocked && isActive() && tab === 'members') renderMembers(); if (!$('#memberModal').hidden) fillMember(true); });
 
   /* 마을원 카드 → 정보 팝업 */
-  $('#townMembers').addEventListener('click', e => { const c = e.target.closest('[data-member]'); if (c) openMember(c.dataset.member); });
+  $('#townMembers').addEventListener('click', e => {
+    const f = e.target.closest('[data-job-filter]');
+    if (f) { const k = f.dataset.jobFilter || null; jobFilter = jobFilter === k ? null : k; renderMembers(); return; }
+    const c = e.target.closest('[data-member]'); if (c) openMember(c.dataset.member);
+  });
   $('#townMembers').addEventListener('keydown', e => { const c = e.target.closest('[data-member]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMember(c.dataset.member); } });
   $('#memberModal').addEventListener('click', e => { if (e.target.id === 'memberModal' || e.target.closest('[data-mm-close]')) closeMember(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#memberModal').hidden) closeMember(); });
@@ -134,11 +138,16 @@ function renderMembers() {
     box.querySelector('[data-town-retry]')?.addEventListener('click', () => refreshTax());
     return;
   }
-  const list = [...d.members].sort((a, b) => a.order - b.order);
-  const done = d.goal ? list.filter(m => m.paid >= d.goal).length : 0;
+  const all = [...d.members].sort((a, b) => a.order - b.order);
+  const done = d.goal ? all.filter(m => m.paid >= d.goal).length : 0;
+  const infos = memberInfo();
+  const jobOf = m => (JOB[infos[m.name]?.job] ? infos[m.name].job : 'none');
+  if (jobFilter && !all.some(m => jobOf(m) === jobFilter)) jobFilter = null;
+  const list = jobFilter ? all.filter(m => jobOf(m) === jobFilter) : all;
   box.innerHTML = `
+    ${jobChart(all, jobOf)}
     <article class="win">
-      <div class="win-title"><h2>마을원</h2><span class="sub">${list.length}명 · 세금 목표 채운 사람 ${done}명</span></div>
+      <div class="win-title"><h2>마을원</h2><span class="sub">${jobFilter ? `${jobFilter === 'none' ? '직업 미정' : JOB[jobFilter].ic + ' ' + JOB[jobFilter].n} ${list.length}명 · <button type="button" class="link-btn" data-job-filter="">전체 보기</button>` : `${all.length}명 · 세금 목표 채운 사람 ${done}명`}</span></div>
       <div class="win-body town-people">${list.map(m => {
         const st = !d.goal ? '' : m.paid >= d.goal ? 'is-done' : m.paid > 0 ? 'is-part' : 'is-zero';
         const info = memberInfo()[m.name] || {};
@@ -150,6 +159,31 @@ function renderMembers() {
         </div>`;
       }).join('')}</div>
       <div class="win-foot">이름을 누르면 마을원 정보(마인크래프트 닉네임 · 직업)를 보고 고칠 수 있어요. 목록은 세금 시트의 '이름' 줄에서 가져와요.</div>
+    </article>`;
+}
+
+/* ── 직업 분포 (가로 막대) — 막대를 누르면 아래 마을원 목록을 그 직업으로 거름 ── */
+let jobFilter = null;
+function jobChart(all, jobOf) {
+  const rows = [...JOBS.map(([k, n, ic]) => ({ k, label: `${ic} ${n}` })), { k: 'none', label: '❔ 미정' }]
+    .map(r => ({ ...r, people: all.filter(m => jobOf(m) === r.k).map(m => m.name) }));
+  const set = all.length - rows.at(-1).people.length;
+  const max = Math.max(1, ...rows.map(r => r.people.length));
+  const top = rows.slice(0, -1).filter(r => r.people.length).sort((a, b) => b.people.length - a.people.length);
+  const lead = top[0] && top[0].people.length > (top[1]?.people.length || 0) ? top[0] : null;
+  return `
+    <article class="win">
+      <div class="win-title"><h2>직업 분포</h2><span class="sub">${set}/${all.length}명이 직업을 정했어요${lead ? ` · 가장 많은 직업 ${lead.label}` : ''}</span></div>
+      <div class="win-body job-chart" role="list">${rows.map(r => {
+        const n = r.people.length, pct = all.length ? n / all.length * 100 : 0;
+        return `<button type="button" class="jc-row${r.k === 'none' ? ' is-none' : ''}${jobFilter === r.k ? ' is-on' : ''}${jobFilter && jobFilter !== r.k ? ' is-dim' : ''}" data-job-filter="${r.k}" role="listitem"
+            title="${esc(r.people.join(', ') || '없음')}" aria-label="${esc(r.label)} ${n}명">
+          <span class="jc-label">${r.label}</span>
+          <span class="jc-track"><i style="width:${(n / max * 100).toFixed(1)}%"></i></span>
+          <span class="jc-n num"><b>${n}</b>명 <small>${pct.toFixed(0)}%</small></span>
+        </button>`;
+      }).join('')}</div>
+      <div class="win-foot">막대를 누르면 그 직업 마을원만 보여요. 마우스를 올리면 이름이 나와요.</div>
     </article>`;
 }
 
